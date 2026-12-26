@@ -140,7 +140,7 @@ function memberPosts(p){
     return {rows:rows.filter(Boolean),ok:rows.some(Boolean)||cached.some(t=>recent.includes(t.id))}
   })
 }
-// Serialize storage merges so that opening a portrait during a scheduled sync
+// Serialize storage merges so that a manual refresh during a scheduled sync
 // cannot discard either result or overwrite another account's status.
 let writing=Promise.resolve()
 function savePosts(rows,checked,ok,extra={}){
@@ -165,7 +165,7 @@ async function refreshMember(id){
   return savePosts(result.rows,[id],result.ok?[id]:[])
 }
 async function updateFeed() {
-  const {feeds={},known=[],feedCursor=0,useLegacy=false}=await db.get(['feeds','known','feedCursor','useLegacy'])
+  const {feeds={},known=[],feedCursor=0,useLegacy=true}=await db.get(['feeds','known','feedCursor','useLegacy'])
   await db.set({feedCheck:Date.now()})
   let incoming=[]
   if(useLegacy)try {
@@ -173,6 +173,12 @@ async function updateFeed() {
       body:JSON.stringify({members:profiles.map(p=>p.handle.toLowerCase())})}))
     incoming=raw.flatMap(t=>{try{return tweet(t)||[]}catch{return []}})
   }catch{}
+  // Publish the batch immediately, without waiting for the official HTTPS lookup.
+  if(incoming.length){
+    if((await db.get('useLegacy')).useLegacy===false)return {count:0}
+    const received=[...new Set(incoming.map(t=>t.member))]
+    await savePosts(incoming,received,received)
+  }
   const result=await officialTweets(feeds,incoming,known)
   incoming.push(...result.rows)
   if(useLegacy&&(await db.get('useLegacy')).useLegacy===false)return {count:0}
@@ -190,19 +196,19 @@ async function updateFeed() {
 }
 const syncCalendar=()=>single('calendar',calendar)
 const syncFeed=()=>single('feed',updateFeed)
-async function maintain() {
-  if(!await chrome.alarms.get('updates'))await chrome.alarms.create('updates',{periodInMinutes:15})
+async function maintain(forceFeed=false) {
+  if(forceFeed||!await chrome.alarms.get('updates'))await chrome.alarms.create('updates',{periodInMinutes:15})
   const {calendarCheck=0,feedCheck=0,schedule,feedInfo}=await db.get(['calendarCheck','feedCheck','schedule','feedInfo'])
   const now=Date.now()
   const retry=schedule?.failures?.length && now-calendarCheck>=3600000
   const day=t=>new Date(t+32400000).toISOString().slice(0,10)
   // An interrupted run has a start time but no matching completion. single() joins active runs.
   const due=!schedule?.offAir||now-calendarCheck>=7200000||!schedule?.episodes||day(calendarCheck)!==today()||retry||!schedule?.checked||schedule.checked<calendarCheck
-  const feedDue=now-feedCheck>=14*60000||!feedInfo?.at||feedInfo.at<feedCheck
+  const feedDue=forceFeed||now-feedCheck>=14*60000||!feedInfo?.at||feedInfo.at<feedCheck
   await Promise.allSettled([due?syncCalendar():null,feedDue?syncFeed():null])
 }
-chrome.runtime.onStartup.addListener(maintain)
-chrome.runtime.onInstalled.addListener(maintain)
+chrome.runtime.onStartup.addListener(()=>maintain(true))
+chrome.runtime.onInstalled.addListener(()=>maintain(true))
 chrome.alarms.onAlarm.addListener(a=>{if(a.name==='updates')maintain()})
 chrome.action.onClicked.addListener(()=>chrome.tabs.create({url:chrome.runtime.getURL('newtab.html#calendar')}))
 chrome.runtime.onMessage.addListener((msg,sender,reply)=>{

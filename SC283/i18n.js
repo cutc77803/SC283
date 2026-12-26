@@ -9,7 +9,8 @@ export function eventCount(n){
   return lang==='en'?n+(n===1?' event':' events'):n+' '+tr('场')
 }
 const strings={
- "额外批量同步声优动态":["声優の投稿を追加で一括取得","Additional bulk cast feed sync"],
+ "批量同步声优动态":["声優の投稿を一括取得","Bulk cast feed sync"],
+ "每 15 分钟明文发送公开账号列表，服务端可见你的出口 IP。关闭后改用 HTTPS 分批更新。":["15 分ごとに公開アカウント一覧を暗号化せずに送信します。接続元 IP はサーバーに伝わります。オフの場合は HTTPS で順次更新します。","Every 15 minutes the public account list is sent unencrypted. The server sees your public IP. Turn off to rotate accounts over HTTPS."],
  "关闭提醒":["通知を閉じる","Dismiss updates"],
  "嘉宾调整":["ゲスト変更","Guest changes"],
  "公告":["お知らせ","Announcement"],

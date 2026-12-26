@@ -1,8 +1,7 @@
-283プロデューサー手帳  2.6.2
-打开头像时通过 HTTPS 获取可检索的声优原帖。部分推文可能缺失。
-Open a portrait to fetch indexed posts over HTTPS. Coverage varies.
-アイコンを開くと HTTPS で公開投稿を取得します。すべての投稿が表示されるわけではありません。
-HTTP 同步默认关闭，保留已明确选择的设置。 HTTP sync defaults to off unless previously enabled. HTTP 同期は既定でオフです。
+283プロデューサー手帳  2.6.3
+默认开启 HTTP 批量同步。启动时及约每 15 分钟请求全部 29 个账号，点击头像直接读取缓存。保留手动关闭的选择。
+HTTP bulk sync is on by default. All 29 accounts are requested on startup and about every 15 minutes. Portraits show cached posts. Explicit opt-outs are preserved.
+HTTP 一括同期は既定でオンです。起動時と約 15 分ごとに全 29 アカウントを確認します。アイコンは保存済みの投稿を表示します。オフにした設定は維持されます。
 日本語 / 简体中文 / English (US) / English (Australia)
 
 澳大利亚版显示全国通用节日和部分纪念日，不含各州特有假期或补休。

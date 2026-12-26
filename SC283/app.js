@@ -221,14 +221,14 @@ $('links').addEventListener('wheel',e=>{
 },{passive:false})
 // Social rail. A red dot is acknowledged only by selecting that specific profile.
 let selected=null
-const pending=new Set(),attempts=new Map()
+const pending=new Set()
 async function refreshPosts(p){
   if(pending.has(p.id))return
-  pending.add(p.id);attempts.set(p.id,Date.now())
+  pending.add(p.id)
   if(selected===p.id)timeline(p,true)
   try{
-    if(p===official||state.useLegacy===true)await send('feed')
-    if(p!==official&&(!state.useLegacy||!(await db.get('feedInfo')).feedInfo?.ok?.includes(p.id)))await send('member',p.id)
+    if(p===official||state.useLegacy!==false)await send('feed')
+    if(p!==official&&(state.useLegacy===false||!(await db.get('feedInfo')).feedInfo?.ok?.includes(p.id)))await send('member',p.id)
     if(selected===p.id){const posts=(await db.get('feeds')).feeds?.[p.id];if(posts?.length)await db.set({['seen:'+p.id]:posts[0].id})}
   }catch{toast(tr('暂时无法连接，已保留本地内容'))}
   finally{pending.delete(p.id);if(selected===p.id&&!$('timeline').hidden)timeline(p,true)}
@@ -275,9 +275,6 @@ function timeline(p,refresh=false){
   dots()
   const page='https://x.com/'+p.handle
   const refreshing=pending.has(p.id)
-  if(!refresh&&p!==official&&!refreshing&&Date.now()-Math.max(attempts.get(p.id)||0,info?.times?.[p.id]||0)>60000){
-    void refreshPosts(p);return
-  }
   const recent=info?.ok.includes(p.id)
   const status=info?.times[p.id]?tr('上次获取')+' '+fmt(info.times[p.id]):tr('未取得数据')
   tl.innerHTML=`<header><a class="openProfile" title="${tr('在新标签页打开 X 主页')}" href="${page}" target="_blank" rel="noopener noreferrer">${portrait(p)}${icon('link',12)}</a><div><h2>${p.name}</h2><a href="${page}" target="_blank" rel="noreferrer">@${p.handle}</a></div><span class="spacer"></span>
