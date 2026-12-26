@@ -1,4 +1,7 @@
-283プロデューサー手帳  2.6.1
+283プロデューサー手帳  2.6.2
+打开头像时通过 HTTPS 获取可检索的声优原帖。部分推文可能缺失。
+Open a portrait to fetch indexed posts over HTTPS. Coverage varies.
+アイコンを開くと HTTPS で公開投稿を取得します。すべての投稿が表示されるわけではありません。
 HTTP 同步默认关闭，保留已明确选择的设置。 HTTP sync defaults to off unless previously enabled. HTTP 同期は既定でオフです。
 日本語 / 简体中文 / English (US) / English (Australia)
 

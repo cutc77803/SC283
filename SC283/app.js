@@ -220,7 +220,19 @@ $('links').addEventListener('wheel',e=>{
   e.preventDefault();$('links').scrollLeft+=e.deltaY*(e.deltaMode?30:1)
 },{passive:false})
 // Social rail. A red dot is acknowledged only by selecting that specific profile.
-let selected=null,refreshing=false
+let selected=null
+const pending=new Set(),attempts=new Map()
+async function refreshPosts(p){
+  if(pending.has(p.id))return
+  pending.add(p.id);attempts.set(p.id,Date.now())
+  if(selected===p.id)timeline(p,true)
+  try{
+    if(p===official||state.useLegacy===true)await send('feed')
+    if(p!==official&&(!state.useLegacy||!(await db.get('feedInfo')).feedInfo?.ok?.includes(p.id)))await send('member',p.id)
+    if(selected===p.id){const posts=(await db.get('feeds')).feeds?.[p.id];if(posts?.length)await db.set({['seen:'+p.id]:posts[0].id})}
+  }catch{toast(tr('暂时无法连接，已保留本地内容'))}
+  finally{pending.delete(p.id);if(selected===p.id&&!$('timeline').hidden)timeline(p,true)}
+}
 function makeDock(){
   for(const p of profiles){
     const b=document.createElement('button')
@@ -262,20 +274,24 @@ function timeline(p,refresh=false){
   }
   dots()
   const page='https://x.com/'+p.handle
+  const refreshing=pending.has(p.id)
+  if(!refresh&&p!==official&&!refreshing&&Date.now()-Math.max(attempts.get(p.id)||0,info?.times?.[p.id]||0)>60000){
+    void refreshPosts(p);return
+  }
   const recent=info?.ok.includes(p.id)
   const status=info?.times[p.id]?tr('上次获取')+' '+fmt(info.times[p.id]):tr('未取得数据')
   tl.innerHTML=`<header><a class="openProfile" title="${tr('在新标签页打开 X 主页')}" href="${page}" target="_blank" rel="noopener noreferrer">${portrait(p)}${icon('link',12)}</a><div><h2>${p.name}</h2><a href="${page}" target="_blank" rel="noreferrer">@${p.handle}</a></div><span class="spacer"></span>
       ${btn('refresh',tr('刷新动态'),'refresh',refreshing?'icon spin':'icon')}${btn('hide',tr('关闭'),'close')}</header>
     <div class="row profileLine"><span>${p.idol}${p.unit?' · '+p.unit:''}</span>
     </div>
-    <div class="subline">${!info?tr('正在获取…'):(recent?'':tr('本次未取得 ·')+' ')+status}</div>
+    <div class="subline">${refreshing||!info?tr('正在获取…'):(recent?'':tr('本次未取得 ·')+' ')+status}</div>
     <div class="posts">${posts.map((t,i)=>`<article class="post">
       <div class="row"><b>@${h(t.author)}</b><span class="spacer"></span><time>${fmt(t.time)}</time></div>
       <p>${h(t.text)}</p>
       <div class="media">${t.media.map(src=>`<a href="${h(src)}" target="_blank" rel="noreferrer"><img src="${h(src)}" loading="lazy" referrerpolicy="no-referrer" alt="${tr('推文配图')}"></a>`).join('')}</div>
       <div class="row"><button class="text" data-draft="${i}">${icon('calendar',14)} ${tr('加入日历')}</button><span class="spacer"></span>
       <a class="text" href="https://x.com/${h(t.author)}/status/${t.id}" target="_blank" rel="noreferrer">${tr('查看原帖')} ${icon('link',14)}</a></div></article>`).join('')||
-    `<div class="empty">${icon('x',32)}<p>${info?tr('暂时没有可用动态'):tr('正在获取公开动态…')}</p></div>`}</div>`
+    `<div class="empty">${icon('x',32)}<p>${info&&!refreshing?tr('暂时没有可用动态'):tr('正在获取公开动态…')}</p>${info&&!refreshing?'<a class="text" target="_blank" rel="noreferrer" href="'+page+'">'+tr('在新标签页打开 X 主页')+'</a>':''}</div>`}</div>`
   tl.querySelector('.posts').scrollTop=old
   tl.onclick=async e=>{
     const b=e.target.closest('button')
@@ -287,11 +303,7 @@ function timeline(p,refresh=false){
     switch(b.dataset.cmd){
       case 'hide':return $('veil').click()
       case 'refresh':
-        if(refreshing)return
-        refreshing=true;timeline(p,true)
-        try {const r=await send('feed');toast(tr('已取得')+' '+r.count+' / 29 '+tr('个账号的动态'))}
-        catch{toast(tr('暂时无法连接，已保留本地内容'))}
-        finally {refreshing=false;if(selected)timeline(person[selected],true)}
+        return refreshPosts(p)
     }
   }
 }

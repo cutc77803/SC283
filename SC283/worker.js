@@ -125,32 +125,68 @@ async function officialTweets(old,legacyRows,known) {
   }))
   return {rows:results.filter(Boolean),ok:results.some(Boolean)||ids.some(id=>old['283']?.some(t=>t.id===id))}
 }
+// Search results are replies, never display them as the performer's own posts.
+function memberPosts(p){
+  return single('member:'+p.id,async()=>{
+    const url='https://search.yahoo.co.jp/realtime/search?p=%40'+encodeURIComponent(p.handle)+'&ei=UTF-8'
+    const ids=replyIds(await get(url),p).map(String).sort((a,b)=>b.length-a.length||b.localeCompare(a))
+    const cached=(await db.get('feeds')).feeds?.[p.id]||[]
+    const recent=ids.slice(0,5)
+    const rows=await pool(recent.filter(id=>!cached.some(t=>t.id===id)).map(id=>async()=>{
+      const body=JSON.parse(await get('https://api.fxtwitter.com/'+p.handle+'/status/'+id))
+      const t=original(body,p)
+      if(t?.id===id)return t
+    }))
+    return {rows:rows.filter(Boolean),ok:rows.some(Boolean)||cached.some(t=>recent.includes(t.id))}
+  })
+}
+// Serialize storage merges so that opening a portrait during a scheduled sync
+// cannot discard either result or overwrite another account's status.
+let writing=Promise.resolve()
+function savePosts(rows,checked,ok,extra={}){
+  const job=writing.then(async()=>{
+    const {feeds={},feedInfo={}}=await db.get(['feeds','feedInfo'])
+    const next=combine(feeds,rows),at=Date.now(),times={...feedInfo.times}
+    for(const id of ok)times[id]=at
+    const current=[...new Set([...(feedInfo.ok||[]).filter(id=>!checked.includes(id)),...ok])]
+    const positions=await db.get(ok.map(id=>'seen:'+id))
+    const initial={}
+    for(const id of ok)if(next[id]?.length&&!positions['seen:'+id])initial['seen:'+id]=next[id][0].id
+    await db.set({...extra,...initial,feeds:next,feedInfo:{at,ok:current,times}})
+    return {count:ok.length}
+  })
+  writing=job.catch(()=>{})
+  return job
+}
+async function refreshMember(id){
+  const p=cast.find(item=>item.id===id)
+  if(!p)throw Error('Unknown member')
+  const result=await memberPosts(p).catch(()=>({rows:[],ok:false}))
+  return savePosts(result.rows,[id],result.ok?[id]:[])
+}
 async function updateFeed() {
-  const {feeds={},known=[],feedInfo={},useLegacy=false}=await db.get(['feeds','known','feedInfo','useLegacy'])
+  const {feeds={},known=[],feedCursor=0,useLegacy=false}=await db.get(['feeds','known','feedCursor','useLegacy'])
   await db.set({feedCheck:Date.now()})
   let incoming=[]
   if(useLegacy)try {
     const raw=JSON.parse(await get(legacy,{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({members:profiles.map(p=>p.handle.toLowerCase())})}))
-    incoming=raw.map(t=>tweet(t)).filter(Boolean)
+    incoming=raw.flatMap(t=>{try{return tweet(t)||[]}catch{return []}})
   }catch{}
   const result=await officialTweets(feeds,incoming,known)
   incoming.push(...result.rows)
-  const next=combine(feeds,incoming)
+  if(useLegacy&&(await db.get('useLegacy')).useLegacy===false)return {count:0}
   const ok=[...new Set(incoming.map(t=>t.member))]
   if(result.ok&&!ok.includes('283'))ok.push('283')
-  const at=Date.now(),times={...feedInfo.times}
-  for(const id of ok)times[id]=at
-  const saved={feeds:next,known:known.slice(0,250),feedInfo:{at,ok,times}}
-  if((await db.get('useLegacy')).useLegacy===false&&useLegacy)return
-  await db.set(saved)
-  // Read positions are independent of fetches. Never overwrite a mark set by another tab.
-  const positions=await db.get(profiles.map(p=>'seen:'+p.id))
-  for(const [id,posts] of Object.entries(next))if(posts.length&&!positions['seen:'+id]){
-    const k='seen:'+id
-    await db.set({[k]:posts[0].id})
-  }
-  return {count:ok.length}
+  const checked=useLegacy?profiles.map(p=>p.id):['283']
+  const batch=Array.from({length:4},(_,i)=>cast[(feedCursor+i)%cast.length]).filter(p=>!ok.includes(p.id))
+  const results=await pool(batch.map(p=>()=>memberPosts(p)))
+  batch.forEach((p,i)=>{
+    checked.push(p.id)
+    if(results[i]?.ok){ok.push(p.id);incoming.push(...results[i].rows)}
+  })
+  if(useLegacy&&(await db.get('useLegacy')).useLegacy===false)return {count:0}
+  return savePosts(incoming,checked,ok,{known:known.slice(0,250),feedCursor:(feedCursor+4)%cast.length})
 }
 const syncCalendar=()=>single('calendar',calendar)
 const syncFeed=()=>single('feed',updateFeed)
@@ -171,7 +207,7 @@ chrome.alarms.onAlarm.addListener(a=>{if(a.name==='updates')maintain()})
 chrome.action.onClicked.addListener(()=>chrome.tabs.create({url:chrome.runtime.getURL('newtab.html#calendar')}))
 chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
   if(sender.id!==chrome.runtime.id)return
-  const handler={calendar:syncCalendar,feed:syncFeed,check:maintain,shared:async()=>shared((await db.get('remote')).remote)}
+  const handler={calendar:syncCalendar,feed:syncFeed,member:()=>refreshMember(msg.id),check:maintain,shared:async()=>shared((await db.get('remote')).remote)}
   if(Object.hasOwn(handler,msg.type)){
     handler[msg.type]().then(r=>reply(r||{ok:true}),e=>reply({error:e.message}))
     return true

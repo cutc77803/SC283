@@ -291,7 +291,7 @@ export function settings(state,tab='wall'){
     sync:`<div class="syncLine"><b>${tr('出演日历')}</b><span>${tr('每两小时')} · ${fmt(s?.success)}</span></div>
       ${toggler('clues',tr('自动识别活动时间'),state.clues)}
       <div class="syncLine"><b>${tr('成员动态')}</b><span>${tr('每 15 分钟')} · ${fmt(feed?.at)}</span></div>
-      ${toggler('legacy',tr('同步公开动态')+' (HTTP)',state.useLegacy===true)}
+      ${toggler('legacy',tr('额外批量同步声优动态')+' (HTTP)',state.useLegacy===true)}
       <h3>${tr('共享日历')}</h3>
       ${publisher?`<p>${h(fmt(state.curatedAt))}</p>`:''}
       <div class="row"><input id="remote" type="url" placeholder="https://…/events.json" value="${h(state.remote)}">${btn('subscribe',tr('订阅'),'','soft',tr('订阅'))}${state.remote?btn('unbind',tr('停用'),'','soft',tr('停用')):''}</div>
@@ -354,7 +354,11 @@ export function settings(state,tab='wall'){
     }
     $('reset').onclick=()=>{state.prefs.layout={};state.prefs.hidden=[];state.save();state.reapply();d.close()}
   }else{
-    $('legacy').onchange=e=>db.set({useLegacy:e.target.checked})
+    $('legacy').onchange=async e=>{
+      const useLegacy=e.target.checked
+      await db.set({useLegacy})
+      if(useLegacy)try{await send('feed')}catch{toast(tr('暂时无法连接，已保留本地内容'))}
+    }
     $('clues').onchange=e=>db.set({clues:e.target.checked})
     on('export',()=>{
       const events=Object.values(state.manual).filter(e=>e?.source==='personal').map(e=>({...e,id:e.id.slice(6),cast:e.cast.map(id=>person[id].name)}))

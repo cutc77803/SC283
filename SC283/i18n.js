@@ -9,6 +9,7 @@ export function eventCount(n){
   return lang==='en'?n+(n===1?' event':' events'):n+' '+tr('场')
 }
 const strings={
+ "额外批量同步声优动态":["声優の投稿を追加で一括取得","Additional bulk cast feed sync"],
  "关闭提醒":["通知を閉じる","Dismiss updates"],
  "嘉宾调整":["ゲスト変更","Guest changes"],
  "公告":["お知らせ","Announcement"],

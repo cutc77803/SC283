@@ -105,14 +105,14 @@ export function mergeEvents(sets,prev=[],since=addDays(today(),-90)) {
   return dedupe([...items.values()].filter(e=>e.source!=='community'||!primaries.some(a=>a.date===e.date&&a.time===e.time&&a.cast.some(id=>e.cast.includes(id))&&
     (e.title.includes('SPARKLE SHOWDOWN')||e.title.includes('つまりは光')||(a.id.startsWith('lantis:')&&e.title.includes('発売記念'))))))
 }
-export function replyIds(html) {
+export function replyIds(html,profile=official) {
   const data=JSON.parse(html.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]+?)<\/script>/)?.[1]||'{}')
   const entries=data.props?.pageProps?.pageData?.timeline?.entry||[]
-  return [...new Set(entries.filter(t=>t.replyMentions?.[0]?.toLowerCase()===official.handle&&/^\d{15,21}$/.test(t.inReplyTo)).map(t=>t.inReplyTo))]
+  return [...new Set(entries.filter(t=>t.replyMentions?.[0]?.toLowerCase()===profile.handle.toLowerCase()&&/^\d{15,21}$/.test(t.inReplyTo)).map(t=>t.inReplyTo))]
 }
-export function original(body) {
+export function original(body,profile=official) {
   const raw=body?.tweet
-  if(raw?.author?.screen_name?.toLowerCase()===official.handle)return tweet(raw,official.handle)
+  if(raw?.author?.screen_name?.toLowerCase()===profile.handle.toLowerCase())return tweet(raw,profile.handle)
 }
 // These are opt-in leads. Never infer an appearance from ticket deadlines or quoted posts.
 export function leads(feeds) {

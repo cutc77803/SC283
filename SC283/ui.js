@@ -44,7 +44,7 @@ export function modal(title,inner,cls='') {
   d.querySelector('[autofocus]')?.focus()
 }
 export const db=chrome.storage.local
-export const send=type=>chrome.runtime.sendMessage({type}).then(r=>{if(r?.error)throw Error(r.error);return r})
+export const send=(type,id)=>chrome.runtime.sendMessage({type,id}).then(r=>{if(r?.error)throw Error(r.error);return r})
 export function download(data,name,type='application/json'){
   const a=document.createElement('a')
   a.href=URL.createObjectURL(new Blob([data],{type}))
