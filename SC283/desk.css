@@ -1,0 +1,39 @@
+#clock #holiday.celebration{white-space:pre-line;letter-spacing:0;line-height:1.25;font-size:min(3.85cqw,9.6cqh,calc(3.65cqw * var(--fontFactor)),calc(9cqh * var(--fontFactor)))}
+#clock:has(.celebration) #date{font-size:min(5.5cqw,12cqh,calc(5cqw * var(--fontFactor)))}
+
+#clock:has(#holiday.celebration:not([hidden])) #hour{font-size:min(30cqw,43cqh,calc(29cqw * var(--fontFactor)),calc(41cqh * var(--fontFactor)))}
+#dayDetails .casttags{gap:6px;line-height:1.45}
+#dayDetails .casttags span{padding:4px 8px 4px 5px;font-size:13px;gap:5px}
+#dayDetails .casttags img{width:21px}
+.casttags span.following{background:#e9efff;color:#254495;font-weight:600}
+.casttags span.extra,#dayDetails .casttags span.extra{background:#f5f6fa;color:#4a5772;padding:5px 9px;overflow-wrap:anywhere}
+.detail .status{color:#4865c3}
+.eventEditor .extraField{display:block;margin-top:12px}
+.eventEditor .formCast label{padding-block:7px}
+.eventEditor .formCast{gap:8px 4px;margin-top:10px}
+@media(max-height:780px),(max-width:1100px){
+ .eventEditor .formCast label{padding-block:4px}
+ .eventEditor .formCast{gap:5px 4px}
+ .eventEditor .extraField{margin-top:7px}
+}
+@media(max-width:1100px) and (min-width:861px){
+ .eventEditor .formCast img{width:19px}
+ .eventEditor .formCast label{padding-block:3px}
+}
+#calendar footer{flex-wrap:wrap;row-gap:4px}
+
+#notebook article,.log article{cursor:pointer}
+.log article{border-bottom:1px solid var(--line);padding:16px 4px;line-height:1.6;font-size:15px;overflow-wrap:anywhere}
+.log article:first-child{padding-top:0}
+.log time{float:right;color:#637294;font-size:13px}
+.log .people{color:#465fc2;font-size:14px;font-weight:600}
+.log .people i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.log .gone{color:#c13857}
+.log button{padding:5px 0;text-align:left;line-height:1.5;color:#243452;font-weight:600;font-size:16px}
+.log .delta{color:#51668b}
+.log article:hover button,#notebook article:hover button{text-decoration:underline;color:#425ed3}
+
+.birthdayType{display:inline-flex;align-items:center;gap:9px;color:#617496;font-size:13px}
+.birthdayType img{width:23px;box-shadow:0 0 0 1.5px var(--c)}
+.agenda .birthdayType{grid-column:2}
+#dayDetails .item:has(.birthdayType){background:linear-gradient(110deg,#fff 60%,#fff4f9)}

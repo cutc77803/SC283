@@ -1,0 +1,47 @@
+{
+  "manifest_version": 3,
+  "name": "283プロデューサー手帳",
+  "version": "2.6.0",
+  "description": "__MSG_desc__",
+  "minimum_chrome_version": "120",
+  "icons": {
+    "128": "shinymasu/シャニマス-logo.png"
+  },
+  "chrome_url_overrides": {
+    "newtab": "newtab.html"
+  },
+  "action": {
+    "default_title": "__MSG_openCalendar__"
+  },
+  "options_ui": {
+    "page": "newtab.html#settings",
+    "open_in_tab": true
+  },
+  "background": {
+    "service_worker": "worker.js",
+    "type": "module"
+  },
+  "permissions": [
+    "storage",
+    "alarms"
+  ],
+  "host_permissions": [
+    "https://idolmaster-official.jp/*",
+    "https://shinycolors.lantis.jp/*",
+    "https://www.eventernote.com/*",
+    "https://radiko.jp/*",
+    "http://103.109.23.45/*",
+    "https://search.yahoo.co.jp/*",
+    "https://api.fxtwitter.com/*",
+    "https://shinycolors.wiki/*",
+    "https://image.shinycolors.wiki/*",
+    "https://bangumi.imas-db.jp/*"
+  ],
+  "optional_host_permissions": [
+    "https://*/*"
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'; frame-src 'none'; img-src 'self' data: blob: https://pbs.twimg.com https://video.twimg.com;"
+  },
+  "default_locale": "ja"
+}

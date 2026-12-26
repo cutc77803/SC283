@@ -1,0 +1,114 @@
+/* Desk appearance */
+#clock,#pins .pin,#nextEvent,#theme,#tools .tool,#query{font-family:var(--homeFont);color:var(--fg)}
+#clock,#pins .pin b{background-color:var(--plate);text-shadow:0 1px 5px var(--edge),0 0 18px var(--edge);border-radius:22px}
+#pins .pin b{padding:1px 3px;font-size:calc(clamp(11px,15cqh,18px) * var(--fontFactor));text-shadow:0 1px 4px var(--edge)}
+#hour{font-family:inherit;font-weight:300;font-size:min(calc(31cqw * var(--fontFactor)),calc(64cqh * var(--fontFactor)))}
+#date{font-size:min(calc(5.5cqw * var(--fontFactor)),calc(12cqh * var(--fontFactor)));margin-top:2cqh;gap:.75em;letter-spacing:.03em}
+#holiday{justify-self:center;font-weight:600;letter-spacing:.04em;font-size:min(calc(5cqw * var(--fontFactor)),calc(11cqh * var(--fontFactor)));line-height:1.4}
+#clock:has(#holiday:not([hidden])) #hour{font-size:min(calc(30cqw * var(--fontFactor)),calc(53cqh * var(--fontFactor)))}
+#clock:has(#holiday:not([hidden])) #date{margin-top:0}
+#theme,#query,#nextEvent,#dock,#tools .tool{background:var(--plate);text-shadow:0 1px 4px var(--edge);color:var(--fg)}
+#theme button,#dock #scrollMore,#nextEvent .nextCopy span,#nextEvent small,#query button,#term::placeholder,#term{color:var(--fg)}
+#term::placeholder{opacity:.76}
+#term{font-size:min(calc(30cqh * var(--fontFactor)),calc(4.8cqw * var(--fontFactor)))}
+#theme .themeLabel{font-size:min(calc(7cqw * var(--fontFactor)),calc(34cqh * var(--fontFactor)))}
+#nextEvent .nextCopy span{font-size:min(calc(16cqh * var(--fontFactor)),calc(3.8cqw * var(--fontFactor)));white-space:nowrap}
+#nextEvent .nextCopy b{font-size:min(calc(18cqh * var(--fontFactor)),calc(4.5cqw * var(--fontFactor)))}
+#tools .calendarBtn{font-size:min(calc(11.3cqw * var(--fontFactor)),calc(35cqh * var(--fontFactor)))}
+:lang(ja) #tools .calendarBtn{font-size:min(calc(8.6cqw * var(--fontFactor)),calc(32cqh * var(--fontFactor)))}
+#tools .tool:hover,#nextEvent:hover,#theme button:hover,#query button:hover{box-shadow:inset 0 0 0 2px #80a6ff80}
+.widgetList{display:grid;grid-template-columns:repeat(auto-fit,minmax(225px,1fr));gap:0 30px;margin:6px 0 16px}
+.config .widgetList .switchLine{padding:9px 0;margin:0}
+.appearance{background:#f4f7fd;border-radius:15px;padding:14px 18px;margin-bottom:18px}
+.appearance .soft{background:#fff;border:1px solid var(--line)}
+.styleTools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0}
+.styleTools select{flex:1}
+.styleTools input{height:34px;width:56px;margin:0 0 0 8px;padding:3px;vertical-align:middle}
+.settings .styleTools label>input[type=color]{display:inline-block;width:56px}
+.sample{display:grid;place-content:center;min-height:60px;border-radius:10px;margin-bottom:8px}
+#modal.config{width:min(96vw,744px);max-height:96vh}
+.config .tabs button{font-size:16px;font-weight:600;padding:8px 5px}
+.config .settings,.config .settings :is(.slider,.switchLine,.toolsRow select,.effectRow button,.soft,.text),.config .settings .styleTools label{font-size:15px}
+.config .settings .slider{grid-template-columns:99px minmax(0,1fr) 46px}
+.config .settings .slider output,.config .wallChoice{font-size:13px}
+:lang(en) .config .settings:has(.appearance) .slider{grid-template-columns:155px minmax(0,1fr) 46px}
+.config .wallChoice{gap:4px;padding-block:4px}
+.config .wallGrid{gap:4px 2px;margin-bottom:0}
+.config .settings .slider{padding-block:4px}
+.config .toolsRow{flex-wrap:wrap}
+.config .slider output{font-variant-numeric:tabular-nums}
+.config .previewRow .soft{font-size:14px}
+.config .settings{padding-block:15px}
+.config .effectRow button{padding-inline:10px}
+.config .toolsRow .soft{padding-inline:12px}
+.config .settings .switchLine input{padding:3px}
+#calendar .daynum,#calendar .chip,#calendar footer,#calendar .calInfo,.calInfo .help,.itemBody .place,.itemBody .castline,.reading label{font-size:14px}
+#calendar .chip{font-size:13px}
+#calendar .itemBody b{font-size:15px}
+#calendar footer{gap:8px 14px}
+#calendar footer button{font-size:14px}
+#calendar .day small{font-size:12px}
+.festival{display:inline-block;font-size:12px;color:#c04c72;font-weight:600;max-width:calc(100% - 58px);overflow:hidden;white-space:nowrap;vertical-align:middle;text-overflow:ellipsis}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.hash,.estimate{display:inline-block;padding:4px 8px;border-radius:9px;font-size:14px;background:#eaf1ff;color:#345cb4;font-weight:600}
+.hash:hover{background:#dce9ff}
+.estimate{background:#fff0cd;color:#83510f;font-size:12px}
+.itemBody .row{flex-wrap:wrap}
+.aliasFields{display:grid;grid-template-columns:1fr 1.15fr;gap:10px}
+.eventEditor .formGrid{grid-template-rows:repeat(6,auto) minmax(0,1fr);gap:9px}
+.eventEditor .actors{grid-row:1/8}
+.eventEditor .formCast label{font-size:13px}
+.eventEditor .formCast{gap:12px 5px}
+.eventEditor .formCast label{padding-block:11px}
+.eventEditor .formCast img{width:26px}
+.eventEditor .formGrid>.wide:has(input[name=allDay]){font-size:13px}
+.eventEditor .help{font-size:13px}
+dialog.albumDialog{width:min(96vw,1020px);max-height:96vh;overflow:hidden}
+.albumTools,.albumFoot{padding:12px 21px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.albumFoot{color:#657394;justify-content:space-between;font-size:13px}
+.albumTools #cardFind{flex:auto}
+.albumTools :is(#cardFind,#cardKind,.soft),.albumTools strong,.albumFoot{font-size:15px}
+.config #language,.config .settings .styleTools select,.config .settings .primary,.config .settings .toolsRow{font-size:15px}
+#cardTiles{grid-auto-rows:max-content;height:clamp(120px,100vh - 243px,680px);overflow:auto;overscroll-behavior:contain;padding:15px 20px;display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));background:#f4f7ff;align-content:start}
+.artTile{min-width:0;min-height:182px;background:white;display:flex;flex-direction:column;align-items:stretch;justify-content:start;gap:4px;border-radius:13px;box-shadow:0 2px 6px #162e6f0c;border:1px solid #e4eaf5;overflow:hidden;padding-bottom:10px;text-align:left}
+.artTile b,.artTile small{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;padding-inline:10px;font-size:14px}
+.artTile small{font-size:13px}
+.artTile img{flex:none;object-fit:cover;aspect-ratio:1136/640;width:100%;background:linear-gradient(115deg,#e5ebfa,#f7faff);margin-bottom:6px;color:#6e82ae}
+.artTile:hover,.pickedArt{outline:2px solid #6b89ea}
+.artTile.busy{opacity:.62;cursor:progress}
+@media(max-width:1110px){
+.eventEditor .formCast label{padding-block:6px;font-size:12px}
+.eventEditor .formCast{gap:6px 4px}
+}
+@media(max-width:970px){
+.eventEditor .formCast label{padding-inline:3px;font-size:11px}
+.eventEditor .formCast img{width:20px}
+.eventEditor .formCast{gap:6px 3px}
+#calendar footer{font-size:12px}
+}
+@media(max-width:860px){.eventEditor .formGrid{grid-template-rows:auto}.eventEditor .actors{grid-row:auto}.config .tabs button{font-size:14px}}
+@media(max-height:785px){
+.config .wallChoice img{width:35px}
+.config .settings .slider{padding-block:3px}
+.eventEditor .formGrid{gap:6px;padding-block:11px}
+.eventEditor .reading label>input:not([type=checkbox],[type=range]){padding-block:6px;margin-top:3px}
+.eventEditor .formCast{gap:5px 4px}
+.eventEditor .formCast label{padding-block:5px}
+.eventEditor .formCast img{width:23px}
+.eventEditor textarea{min-height:50px;padding-block:4px}
+}
+@media(max-height:660px){
+.eventEditor .formGrid{gap:4px;padding-block:7px}
+.eventEditor .formCast label{padding-block:4px}
+.eventEditor .timeField>div,.eventEditor #chooseDate{height:35px}
+.eventEditor .reading label>input:not([type=checkbox],[type=range]){padding-block:4px}
+.eventEditor .help{font-size:12px}
+.config .wallChoice{font-size:12px}
+}
+@media(max-width:700px){
+.albumTools{gap:5px;padding:6px 10px}
+#cardTiles{grid-template-columns:repeat(2,minmax(0,1fr));height:calc(100vh - 280px)}
+#cardFind{width:120px}
+.festival{display:none}
+.config .settings .slider{grid-template-columns:94px minmax(0,1fr) 45px}
+}

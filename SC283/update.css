@@ -1,0 +1,131 @@
+#brand a{display:block;height:100%;width:100%}
+#brand a:hover{filter:brightness(1.09)}
+#tools{position:static;display:contents}
+#tools .widget{position:fixed;top:4%;height:42px;width:42px;color:white;z-index:4}
+#tools #prefsTool{right:3%}
+#tools #layoutTool{right:calc(3% + 52px)}
+#tools #calendarTool{width:129px;right:calc(3% + 104px)}
+#tools .tool{height:100%;width:100%;min-width:0;padding:0;border-radius:50cqh;gap:5cqw}
+#tools .tool svg{width:45cqmin;height:45cqmin}
+#tools .calendarBtn{font-size:min(11.4cqw,34cqh)}
+#tools .calendarBtn svg{width:min(16cqw,45cqh);height:min(16cqw,45cqh)}
+.editing #tools .widget{opacity:1;pointer-events:auto}
+.editing #tools .widget.drag{z-index:5}
+.editing #tools .mover i{left:auto;right:0;white-space:nowrap;transform:translateY(-75%);font-size:10px;max-width:115px;padding:1px 3px;overflow:hidden;text-overflow:ellipsis}
+.editing #tools .mover b{width:17px;height:17px;display:grid;place-content:center}
+.editing #tools .mover b svg{width:14px;height:14px}
+#editing{right:auto;left:50%;transform:translateX(-50%);white-space:nowrap}
+#pins{display:flex;align-items:center;gap:4px}
+#links{flex:auto;min-width:0;gap:1.2cqw}
+#links .pin{width:clamp(54px,13.25cqw,94px)}
+.pinNav{height:29px;width:29px;background:#0c1a434f;border:1px solid #ffffff6e;border-radius:50%;margin-bottom:min(22cqh,22px);color:white;backdrop-filter:blur(10px)}
+.pinNav:hover{background:#485fa9c4;color:white}
+.pinNav:disabled{opacity:.42;cursor:default;pointer-events:none}
+#pins:has(.pinNav:first-child:disabled):has(.pinNav:last-child:disabled) .pinNav{opacity:.34}
+#links .pin span{font-size:min(5cqw,24cqh)}
+#timeline header .openProfile{position:relative;border-radius:50%;flex-shrink:0}
+.openProfile:hover{transform:scale(1.06)}
+.openProfile svg{position:absolute;right:1px;bottom:-1px;border-radius:50%;color:white;background:#5375db;width:21px;height:21px;border:2px solid white;padding:2px}
+.profileLine{padding:3px 23px 14px}
+#language{margin-left:auto;font-size:14px;border-color:#dce5f4;color:#445b97;padding:6px 9px}
+dialog.config{width:min(94vw,700px)}
+#modal.config::backdrop{backdrop-filter:blur(2px);background:#0f183526}
+.previewRow{display:grid;grid-template-columns:36% 1fr;gap:20px;align-items:center;padding:13px;background:#f5f7fe;border-radius:16px}
+#previewBox{position:relative;max-height:180px;aspect-ratio:16/9;background:#1e3053;border-radius:11px;overflow:hidden}
+#previewImg,#previewMask{position:absolute;inset:0;background-repeat:no-repeat}
+#previewMask{background:#061438}
+.settings .slider{display:grid;grid-template-columns:96px 1fr 39px;gap:6px;align-items:center;font-size:13px;padding:5px 0}
+.slider input{width:100%;margin:0;height:19px}
+.slider output{text-align:right}
+.previewRow .row{padding-top:6px}
+#savedWalls,.effectRow{display:flex;align-items:center;gap:8px;margin-top:14px}
+#savedWalls{overflow:auto;padding:4px}
+#savedWalls strong{flex:none;font-weight:600;margin-right:7px}
+.saved{position:relative;border-radius:9px;flex:none;width:105px;height:60px}
+.saved.active{outline:2px solid var(--accent);outline-offset:2px}
+.saved img,.chooseSaved{border-radius:9px;object-fit:cover;width:100%;height:100%}
+.saved .icon{position:absolute;top:3px;right:3px;color:white;background:#192642ba;height:18px;width:18px}
+.saved .icon:hover{background:#d94965}
+.effectRow{flex-wrap:wrap}
+.effectRow button{padding:7px 11px;border-radius:20px;background:#f2f5fc;font-weight:500;color:#52658a;flex:auto}
+.effectRow button[aria-pressed=true]{background:#506ed4;color:white}
+.effectRow button[aria-pressed=false] svg{display:none}
+.effectRow button:hover{box-shadow:inset 0 0 0 1px #879ff2}
+#petals{overflow:hidden}
+#petals i{scale:var(--s);transform-origin:center}
+#petals i.snow{background:#fff;border-radius:50%;height:5px;width:5px;box-shadow:0 0 6px white;animation-name:flakes}
+#petals i.bubbles{width:26px;height:26px;border-radius:50%;top:104%;border:1px solid #e2fbff94;background:radial-gradient(circle at 30% 23%,#fff 0 4%,transparent 11%),radial-gradient(circle at 63% 74%,#e3f9ff75,transparent 48%);box-shadow:inset 2px 2px 6px #bee6ff88,inset -2px -2px 5px #fbbcff90;animation-name:rise}
+#petals i.glitter{top:var(--y);background:#fffad3;width:15px;height:19px;clip-path:polygon(50% 0,62% 37%,100% 50%,62% 61%,50% 100%,38% 61%,0 50%,38% 37%);animation-name:glow}
+#petals i.fireflies{top:var(--y);background:#fffab8;width:5px;height:5px;border-radius:50%;box-shadow:0 0 8px 3px #ffed82aa,0 0 16px 6px #ffe65950;animation-name:floatLight}
+@keyframes flakes{0%{transform:translate(0,-6vh)}45%{transform:translate(var(--drift),46vh)}100%{transform:translate(0,115vh)}}
+@keyframes rise{0%{transform:translateY(0);opacity:0}12%,80%{opacity:.8}54%{transform:translate(var(--drift),-60vh)}100%{transform:translateY(-115vh);opacity:0}}
+@keyframes glow{0%,25%,100%{transform:rotate(0) scale(.1);opacity:0}57%{transform:rotate(90deg);opacity:1}}
+@keyframes floatLight{0%,100%{opacity:0}40%{opacity:.9;transform:translate(var(--drift),-60px)}80%{opacity:.25;transform:translate(-50px,30px)}}
+#monthJump{min-width:137px;gap:10px;font-size:17px;font-weight:650;color:#2b3f68;padding:6px 9px;border-radius:10px}
+#monthJump:hover{background:var(--soft)}
+#monthPicker{position:fixed;inset:auto;margin:0;width:min(322px,96vw);max-height:98vh;padding:15px 17px;border-radius:18px;box-shadow:0 12px 48px #0e215b38;border:1px solid #dfe6f7;overscroll-behavior:none;overflow:hidden}
+#monthPicker::backdrop{background:#19295113;backdrop-filter:none}
+.yearRow{display:grid;grid-template-columns:34px 1fr 34px;align-items:center;text-align:center;font-size:19px}
+.yearRow .icon{background:#f2f5fc}
+.months,.dates{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;text-align:center;margin:12px 0}
+.months button,.dates button{border-radius:9px;padding:7px 0;font-size:14px;font-weight:500}
+.months button{background:#f4f7fe}
+.dates{grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;border-top:1px solid #e4eaf7;padding-top:10px}
+.months button:hover,.dates button:hover{background:#dee9ff;color:#21386c}
+#monthPicker [aria-pressed=true]{background:var(--accent);color:white}
+#monthPicker .row{padding:10px 4px 0;border-top:1px solid var(--line)}
+.detail{font-size:16px}
+.reading.detail p{color:#3c506f;font-size:16px;line-height:1.7}
+.detail .source{font-size:13px}
+.detail .casttags span{font-size:14px}
+.detail .casttags img{width:27px}
+.detail h2{font-size:21px;line-height:1.45}
+.detail p svg{width:18px;height:18px}
+.detail:has(.casttags) .text{font-size:15px}
+dialog:has(.detail){width:min(94vw,675px)}
+.timeField>div,#chooseDate{display:flex;gap:4px;align-items:center;margin-top:5px;border-radius:10px;border:1px solid #dbe2f0;height:42px;padding:4px}
+.timeField>div:focus-within,#chooseDate:focus{border-color:var(--accent)}
+#chooseDate{width:100%;gap:8px;font-size:14px}
+.timeField input{width:0;flex:1;padding:2px 5px;box-shadow:none;border:0;font-size:16px;font-variant-numeric:tabular-nums}
+.timeField button{font-size:13px;font-weight:600;padding:5px 9px;border-radius:7px;background:#edf2ff;color:#4160b7}
+.timeField button:disabled{opacity:.4;cursor:default}
+.timeField button:not(:disabled):hover{background:var(--accent);color:white}
+:lang(en) .calInfo{gap:10px}
+:lang(en) .quick button{padding-inline:9px}
+#tools :is(#layoutTool,#prefsTool) .mover i{display:none}
+.editing #tools :is(#layoutTool,#prefsTool):hover .mover i{display:block}
+@media(max-width:1160px){
+  .calHead h2{display:none}
+  #monthJump{min-width:0;font-size:15px}
+  .calInfo .help{display:none}
+}
+@media(max-width:800px){
+  .calHead{flex-wrap:wrap}
+  #calendar footer{flex-wrap:wrap;gap:9px}
+  #editing{top:auto;bottom:4px}
+  #tools #calendarTool{width:108px}
+  .calInfo{flex-wrap:wrap}
+}
+@media(max-width:635px){
+  .previewRow{grid-template-columns:1fr;gap:5px}
+  #previewBox{width:50%;margin:auto}
+  .formGrid{grid-template-columns:1fr 1fr}
+  .dateField{grid-column:1/-1}
+  .timeField button{padding-inline:5px}
+  #tools .widget{width:36px;height:36px;top:10px}
+  #tools #layoutTool{right:calc(3% + 41px)}
+  #tools #calendarTool{right:calc(3% + 82px)}
+  #brand{top:9%;height:8vh}
+  .tabs{margin-inline:10px;font-size:12px}
+}
+@media(max-height:540px){
+  #monthPicker{padding-block:6px}
+  .dates,.months{margin:5px 0;gap:1px}
+  .dates button,.months button{padding:2px}
+  #monthPicker .row{padding:3px}
+}
+
+.detail .casttags{display:grid;grid-template-columns:repeat(auto-fill,minmax(134px,1fr))}
+.detail .casttags span{height:36px;width:100%;gap:6px;padding-right:4px;white-space:nowrap}
+@media(max-width:500px){.detail .casttags span{font-size:12px}}
+@media(prefers-reduced-motion:reduce){#petals i{animation:none!important}}
