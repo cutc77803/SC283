@@ -41,27 +41,73 @@ async function art(path,small,signal){
   if(!valid.test(path))throw Error()
   const file=path.split('/').pop()
   const target=small?'thumb/'+path+'/300px-'+file:path
-  const r=await fetch(host+target,{cache:'no-store',credentials:'omit',redirect:'error',signal:signal&&AbortSignal.any?AbortSignal.any([signal,AbortSignal.timeout(14000)]):AbortSignal.timeout(14000),referrerPolicy:'no-referrer'})
+  return imageFile(host+target,signal)
+}
+async function imageFile(url,signal){
+  const r=await fetch(url,{cache:'no-store',credentials:'omit',redirect:'error',signal:signal&&AbortSignal.any?AbortSignal.any([signal,AbortSignal.timeout(14000)]):AbortSignal.timeout(14000),referrerPolicy:'no-referrer'})
   if(!r.ok||!r.headers.get('Content-Type')?.startsWith('image/'))throw Error()
   const blob=await r.blob()
   if(!blob.size||blob.size>12*1024*1024)throw Error()
   return blob
 }
+// GameΩ uses Japanese titles and a trailing 2 for FES. Verify each
+// candidate against the indexed picture before accepting a higher resolution.
+async function highResolution(path,reference){
+  const rows=await(index??=fetch('cards.json').then(r=>r.json()))
+  const row=rows.find(r=>r[0]===path)
+  const idol=cast[Number(number(path).slice(3,6))-1]
+  if(!row?.[1]||!idol||/_\d+\.jpg$/.test(path))return reference
+  const title=row[1].replace(/[/:#]/g,'').replace(/’/g,"'").replace(/…/g,'...')
+  const name='【'+title+'】'+idol.idol.replace(/\s/g,'')+(path.includes('_FES')?'2':'')
+  const base='https://gameo.jp/img/imassc/card/'+encodeURIComponent(name)+'.'
+  const formats=row[2]>'2024/10/08'?['webp','jpg']:['jpg','webp']
+  const src=await createImageBitmap(reference)
+  try{
+    const ctx=new OffscreenCanvas(32,18).getContext('2d',{willReadFrequently:true})
+    function sample(img){
+      ctx.imageSmoothingQuality='high'
+      ctx.drawImage(img,0,0,32,18)
+      return ctx.getImageData(0,0,32,18).data
+    }
+    const expected=sample(src)
+    for(const ext of formats){
+      let img
+      try{
+        const blob=await imageFile(base+ext,AbortSignal.timeout(6500))
+        img=await createImageBitmap(blob)
+        if(img.width<=src.width||img.height<=src.height||Math.abs(img.width/img.height-src.width/src.height)>.025)continue
+        const actual=sample(img)
+        let delta=0
+        for(let i=0;i<actual.length;i++)delta+=Math.abs(expected[i]-actual[i])
+        if(delta/(32*18*3)<9)return blob
+      }catch(error){if(error.name==='TimeoutError')break}
+      finally{img?.close()}
+    }
+    return reference
+  }finally{src.close()}
+}
 const storeName='283-online-active'
+const cacheURL=path=>host+path+'?quality=hd2'
 export async function cardBlob(path,commit=false){
   if(!valid.test(path))throw Error()
   const cache=await caches.open(storeName)
-  const cached=await cache.match(host+path)
-  if(cached)return cached.blob()
-  const b=await art(path,false)
-  const probe=await createImageBitmap(b);probe.close()
+  const cached=await cache.match(cacheURL(path))
+  const retry=Number(cached?.headers.get('X-Retry-After'))
+  if(cached&&(!retry||retry>Date.now()))return cached.blob()
+  const legacy=cached||await cache.match(host+path)
+  const ref=legacy?await legacy.blob():await art(path,false)
+  const probe=await createImageBitmap(ref);probe.close()
+  const b=await highResolution(path,ref).catch(()=>ref)
   if(commit)await remember(path,b)
   return b
 }
 export async function remember(path,b){
   const cache=await caches.open(storeName)
-  await cache.put(host+path,new Response(b,{headers:{'Content-Type':b.type}}))
-  for(const req of await cache.keys())if(req.url!==host+path)await cache.delete(req)
+  const img=await createImageBitmap(b)
+  const retry=img.width<1900?Date.now()+86400000:0
+  img.close()
+  await cache.put(cacheURL(path),new Response(b,{headers:{'Content-Type':b.type,'X-Retry-After':String(retry)}}))
+  for(const req of await cache.keys())if(req.url!==cacheURL(path))await cache.delete(req)
 }
 export async function browseCards(p,state,onPick,back){
   const d=$('modal'),id=seq(p),cacheKey='artIndex:v2'
@@ -78,7 +124,7 @@ export async function browseCards(p,state,onPick,back){
     <select id="cardKind"><option value="">${tr('全部')}</option><option value="1">P</option><option value="2">S</option><option value="fes">FES</option></select>
     <input type="search" id="cardFind" placeholder="${tr('卡名或编号')}">
     <strong id="count"></strong>${btn('reload',tr('更新索引'),'refresh','soft',tr('更新索引'))}</div>
-    <div id="cardTiles"></div><div class="albumFoot"><a target="_blank" rel="noreferrer" href="https://shinycolors.wiki/wiki/Card_List">Shinycolors Wiki ↗</a><span id="cardState"></span></div></section>`,'albumDialog')
+    <div id="cardTiles"></div><div class="albumFoot"><a target="_blank" rel="noreferrer" href="https://shinycolors.wiki/wiki/Card_List">Shinycolors Wiki ↗</a><a target="_blank" rel="noreferrer" href="https://gameo.jp/imassc/">GameΩ ↗</a><span id="cardState"></span></div></section>`,'albumDialog')
   const panel=$('album'),tiles=$('cardTiles'),status=$('cardState')
   const blobs=new Map(),controller=new AbortController(),waiting=new Set()
   let busy=0,choosing=false,closed=false

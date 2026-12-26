@@ -5,6 +5,7 @@ import {cast,person} from './cast.js'
 import {publisher} from './channel.js'
 import {url,escape as h} from './model.js'
 import {$,icon,btn,portrait,toast,modal,send,fmt,db,download} from './ui.js'
+let resolution=''
 let wallKey='',objectURL,wallVersion=0
 function images(op,key,value){
   return new Promise((resolve,reject)=>{
@@ -175,7 +176,7 @@ export async function background(state){
   current=state;framing(p);particles(p)
   const key=imageKey(p)
   if(key===wallKey)return
-  wallKey=key
+  wallKey=key;resolution=''
   const version=++wallVersion
   if(objectURL){URL.revokeObjectURL(objectURL);objectURL=null}
   let src='shinymasu/'+(person[p.theme]?.id||'MorinoRinze')+'.png'
@@ -196,6 +197,8 @@ export async function background(state){
   img.src=src
   await img.decode().catch(()=>{})
   if(version!==wallVersion)return
+  resolution=img.naturalWidth?img.naturalWidth+' × '+img.naturalHeight:''
+  if($('wallSize'))$('wallSize').textContent=resolution
   aspect=img.naturalWidth/img.naturalHeight||16/9
   wall.style.backgroundImage='url("'+src+'")'
   let backdrop=wall.style.backgroundImage
@@ -268,6 +271,65 @@ async function savedImages(state){
 
 const toggler=(id,label,bool)=>`<label class="switchLine">${label}<input type="checkbox" role="switch" id="${id}" ${bool?'checked':''}></label>`
 const slider=(id,label,val,min=0,max=100)=>`<label class="slider">${label}<input id="${id}" type="range" value="${val}" min="${min}" max="${max}"><output>${val}%</output></label>`
+function filePart(s){
+  return String(s).normalize('NFC').replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').replace(/^[. ]+|[. ]+$/g,'').slice(0,60)||'SC283'
+}
+async function exportOriginal(p){
+  const card=activeCard(p),idol=person[p.theme]
+  let blob,folder,name
+  if(p.custom){
+    blob=await images('get',fileKey(p))
+    folder='Custom'
+    name=filePart(blob.name?.replace(/\.[^.]+$/,'')||fileKey(p))
+  }else{
+    folder=filePart(idol.unit)+'/'+filePart(idol.idol.replace(/\s/g,''))
+    if(card){
+      blob=await cardBlob(card.path,true)
+      const code=card.path.split('CardImg-').pop().replace(/\.jpg$/,'')
+      folder+='/'+(code.includes('_FES')?'FES':code.startsWith('2')?'Support':'Produce')
+      name=code+' - '+filePart(card.title||idol.idol)
+    }else{
+      blob=await (await fetch('shinymasu/'+idol.id+'.png')).blob()
+      folder+='/Built-in';name=idol.id
+    }
+  }
+  const ext={'image/png':'png','image/jpeg':'jpg','image/webp':'webp','image/gif':'gif','image/avif':'avif','image/bmp':'bmp'}[blob.type.split(';')[0]]
+  if(!ext)throw Error()
+  const url=URL.createObjectURL(blob)
+  try{
+    const id=await chrome.downloads.download({url,filename:'SC283/Wallpapers/'+folder+'/'+name+'.'+ext,saveAs:false,conflictAction:'uniquify'})
+    await db.set({['wallDownload:'+imageKey(p)]:id})
+    return id
+  }finally{setTimeout(()=>URL.revokeObjectURL(url),60000)}
+}
+function bindExport(p){
+  const save=$('saveOriginal'),show=$('showOriginal'),line=$('wallLocation')
+  const key='wallDownload:'+imageKey(p),permission={permissions:['downloads']}
+  async function locate(id){
+    if(!Number.isInteger(id)||!await chrome.permissions.contains(permission))return
+    const [item]=await chrome.downloads.search({id})
+    if(!item||item.state==='interrupted'||(item.state==='complete'&&!item.exists)){
+      show.hidden=true
+      line.textContent=tr('下载文件夹')+' / SC283 / Wallpapers'
+      if(item?.state==='interrupted')toast(tr('未能保存原图'))
+      return
+    }
+    if(item.filename)line.textContent=item.filename
+    show.hidden=false
+    show.onclick=()=>chrome.downloads.show(id)
+    if(item.state==='in_progress'&&line.isConnected)setTimeout(()=>locate(id).catch(()=>{}),700)
+  }
+  db.get(key).then(data=>locate(data[key])).catch(()=>{})
+  save.onclick=async()=>{
+    save.disabled=true
+    try{
+      if(!await chrome.permissions.request(permission))return
+      const id=await exportOriginal(structuredClone(p))
+      await locate(id)
+    }catch{toast(tr('未能保存原图'))}
+    finally{save.disabled=false}
+  }
+}
 export function settings(state,tab='wall'){
   releaseThumbs()
   const p=state.prefs,s=state.schedule,feed=state.feedInfo
@@ -281,6 +343,8 @@ export function settings(state,tab='wall'){
       <div class="previewRow"><div id="previewBox" title="${tr('拖动平移 · 滚轮缩放')}"><div id="previewBg"></div><div id="previewImg"></div><div id="previewMask"></div></div>
       <div>${slider('darkness',tr('背景暗度'),p.shade)}${slider('zoom',tr('缩放'),frame(p).zoom,25,400)}${slider('position',tr('左右取景'),0,-100,100)}${slider('vertical',tr('上下取景'),0,-100,100)}
       <div class="row">${btn('expand',tr('全屏取景'),'layout','soft',tr('全屏取景'))}<span class="spacer"></span><button id="frameReset" class="text">${tr('重置')}</button></div></div></div>
+      <div class="wallExport"><span id="wallSize">${resolution}</span><button type="button" class="soft" id="saveOriginal">${tr('保存原图')}</button><button type="button" class="text" id="showOriginal" hidden>${tr('打开所在文件夹')}</button>
+        <span id="wallLocation">${tr('下载文件夹')} / SC283 / Wallpapers</span></div>
       <section id="savedWalls" hidden><strong>${tr('我的壁纸')}</strong></section>
       <div class="effectRow">${Object.entries(effects).map(([id,name])=>`<button data-effect="${id}" aria-pressed="${!!p.effects?.includes(id)}">${icon('check',14)}${name}</button>`).join('')}</div>
       <div class="wallGrid">${cast.map(c=>`<button class="wallChoice ${!p.custom&&p.theme===c.id?'selected':''}" data-id="${c.id}" title="${c.idol}">${portrait(c)}<span>${c.idol}</span></button>`).join('')}</div>
@@ -316,6 +380,7 @@ export function settings(state,tab='wall'){
   function on(k,fn){d.querySelector('[data-cmd='+k+']').onclick=fn}
   if(tab==='wall'){
     setupFraming(state)
+    bindExport(p)
     savedImages(state)
     on('expand',()=>fullFrame(state))
     d.querySelectorAll('[data-effect]').forEach(b=>b.onclick=()=>{

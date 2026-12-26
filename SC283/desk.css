@@ -37,3 +37,8 @@
 .birthdayType img{width:23px;box-shadow:0 0 0 1.5px var(--c)}
 .agenda .birthdayType{grid-column:2}
 #dayDetails .item:has(.birthdayType){background:linear-gradient(110deg,#fff 60%,#fff4f9)}
+
+.wallExport{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;margin:10px 0;font-size:13px;color:#52658a}
+#wallSize{font-variant-numeric:tabular-nums;font-weight:600}
+#wallLocation{flex:1 1 180px;overflow-wrap:anywhere;user-select:text;font-size:12px}
+.wallExport .soft{padding:5px 12px}
