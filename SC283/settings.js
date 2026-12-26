@@ -179,7 +179,7 @@ export async function background(state){
   wallKey=key;resolution=''
   const version=++wallVersion
   if(objectURL){URL.revokeObjectURL(objectURL);objectURL=null}
-  let src='shinymasu/'+(person[p.theme]?.id||'MorinoRinze')+'.png'
+  let src
   if(p.custom)try {
     const file=await images('get',fileKey(p))
     if(version!==wallVersion)return
@@ -191,7 +191,11 @@ export async function background(state){
       const art=await cardBlob(activeCard(p).path,true)
       if(version!==wallVersion)return
       src=objectURL=URL.createObjectURL(art)
-    }catch{toast(tr('暂用内置壁纸'));wallKey=''}
+    }catch{if(version===wallVersion)toast(tr('暂时无法加载壁纸，请检查网络'))}
+  }
+  if(!src){
+    if(version===wallVersion)wallKey=''
+    return
   }
   const img=new Image()
   img.src=src
@@ -285,13 +289,10 @@ async function exportOriginal(p){
     folder=filePart(idol.unit)+'/'+filePart(idol.idol.replace(/\s/g,''))
     if(card){
       blob=await cardBlob(card.path,true)
-      const code=card.path.split('CardImg-').pop().replace(/\.jpg$/,'')
+      const code=card.path.split('CardImg-').pop().split('.')[0]
       folder+='/'+(code.includes('_FES')?'FES':code.startsWith('2')?'Support':'Produce')
       name=code+' - '+filePart(card.title||idol.idol)
-    }else{
-      blob=await (await fetch('shinymasu/'+idol.id+'.png')).blob()
-      folder+='/Built-in';name=idol.id
-    }
+    }else throw Error()
   }
   const ext={'image/png':'png','image/jpeg':'jpg','image/webp':'webp','image/gif':'gif','image/avif':'avif','image/bmp':'bmp'}[blob.type.split(';')[0]]
   if(!ext)throw Error()

@@ -1,4 +1,5 @@
 import {tr} from './i18n.js'
+import {presets} from './presets.js'
 import {cast} from './cast.js'
 import {escape as h} from './model.js'
 import {$,modal,btn,db,toast} from './ui.js'
@@ -9,7 +10,8 @@ let index
 const seq=p=>String(cast.indexOf(p)+1).padStart(3,'0')
 const number=path=>path.match(valid)?.[1]
 const rarity=code=>['','N','R','SR','SSR','UR'][Number(code[2])]||'EX'
-export const activeCard=p=>!p.custom&&p.cards?.[p.theme]
+const defaults=new Map(Object.values(presets).map(c=>[c.path,c]))
+export const activeCard=p=>!p.custom&&(p.cards?.[p.theme]||presets[p.theme]||presets.MorinoRinze)
 export const cardKey=p=>activeCard(p)?.path||p.theme
 
 let refreshing
@@ -38,6 +40,7 @@ async function fresh(base){
   return [...paths]
 }
 async function art(path,small,signal){
+  if(defaults.has(path)&&small)return presetBlob(defaults.get(path))
   if(!valid.test(path))throw Error()
   const file=path.split('/').pop()
   const target=small?'thumb/'+path+'/300px-'+file:path
@@ -88,7 +91,34 @@ async function highResolution(path,reference){
 }
 const storeName='283-online-active'
 const cacheURL=path=>host+path+'?quality=hd2'
+// Only cache presets that have been opened. Never evict them when a different card is picked.
+const pendingPresets=new Map()
+function presetBlob(card){
+  if(!pendingPresets.has(card.path)){
+    const task=loadPreset(card).finally(()=>pendingPresets.delete(card.path))
+    pendingPresets.set(card.path,task)
+  }
+  return pendingPresets.get(card.path)
+}
+async function loadPreset(card){
+  const cache=await caches.open('283-gameo-presets-v1')
+  const cached=await cache.match(card.url)
+  if(cached)return cached.blob()
+  try{
+    const blob=await imageFile(card.url,AbortSignal.timeout(9000))
+    const img=await createImageBitmap(blob)
+    const hd=img.width>=1920&&img.height>=1080
+    img.close()
+    if(!hd)throw Error()
+    await cache.put(card.url,new Response(blob,{headers:{'Content-Type':blob.type}})).catch(()=>{})
+    return blob
+  }catch{
+    // Use the same card temporarily, and retry GameΩ next time.
+    return imageFile(host+card.path)
+  }
+}
 export async function cardBlob(path,commit=false){
+  if(defaults.has(path))return presetBlob(defaults.get(path))
   if(!valid.test(path))throw Error()
   const cache=await caches.open(storeName)
   const cached=await cache.match(cacheURL(path))
@@ -102,6 +132,7 @@ export async function cardBlob(path,commit=false){
   return b
 }
 export async function remember(path,b){
+  if(defaults.has(path))return
   const cache=await caches.open(storeName)
   const img=await createImageBitmap(b)
   const retry=img.width<1900?Date.now()+86400000:0
@@ -160,9 +191,14 @@ export async function browseCards(p,state,onPick,back){
       const code=number(path)
       return (!kind||(kind==='fes'?path.includes('_FES'):code[0]===kind))&&(title+' '+code+' '+rarity(code)).toLowerCase().includes(q)
     }).sort((a,b)=>b[2].localeCompare(a[2])||b[0].split('/')[2].localeCompare(a[0].split('/')[2]))
-    $('count').textContent=rows.length
+    const preset=presets[p.id],prism=preset.path.includes('SfpCardImg-')
     const active=activeCard(state.prefs)?.path
-    tiles.innerHTML=(kind||q?'':`<button data-default="1" class="artTile"><img src="shinymasu/${p.id}.png"><b>${tr('内置壁纸')}</b></button>`)+rows.map(([path,name,date])=>{
+    const pin=(!kind||kind===(prism?'2':number(preset.path)[0])||(kind==='fes'&&preset.path.includes('_FES')))&&
+      (preset.title+' '+preset.path+' '+(prism?'SR':rarity(number(preset.path)))).toLowerCase().includes(q)
+    const rest=rows.filter(([path])=>!pin||path!==preset.path)
+    $('count').textContent=rest.length+Number(pin)
+    const label=prism?'S-SR · Song for Prism':(number(preset.path)[0]==='1'?'P':'S')+'-'+rarity(number(preset.path))+(preset.path.includes('_FES')?' · FES':'')
+    tiles.innerHTML=(pin?`<button data-default="1" class="artTile ${active===preset.path?'pickedArt':''}"><img data-path="${preset.path}" alt=""><b>${h(preset.title)}</b><small>${tr('预设卡面')} · ${label}</small></button>`:'')+rest.map(([path,name,date])=>{
       const code=number(path),variant=(path.match(/_(\d+)\.jpg/)||[])[1]
       const badge=(code[0]==='1'?'P':'S')+'-'+rarity(code)+(path.includes('_FES')?' · FES':'')+(variant?' · '+variant:'')
       return `<button class="artTile ${active===path?'pickedArt':''}" data-art="${path}" title="${h(name)} · ${code} ${h(date)}"><img data-path="${path}" alt="…"><b>${h(name||code)}</b><small>${badge}　${h(date==='new'?'NEW':date)}</small></button>`

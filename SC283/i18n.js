@@ -1,5 +1,5 @@
-const requested=typeof localStorage==='undefined'?'zh':localStorage.getItem('sc283Language')
-export const region=['ja','en','en-AU'].includes(requested)?requested:'zh'
+const requested=typeof localStorage==='undefined'?'ja':localStorage.getItem('sc283Language')
+export const region=['zh','ja','en','en-AU'].includes(requested)?requested:'ja'
 export const lang=region==='en-AU'?'en':region
 export const locale={zh:'zh-CN',ja:'ja-JP',en:'en-US','en-AU':'en-AU'}[region]
 export function tr(key){
@@ -994,9 +994,9 @@ const strings={
   "プレビューなし",
   "No preview"
  ],
- "内置壁纸": [
-  "標準の壁紙",
-  "Built-in wallpaper"
+ "预设卡面": [
+  "初期カード",
+  "Default card"
  ],
  "正在加载…": [
   "読み込み中…",
@@ -1014,9 +1014,9 @@ const strings={
   "保存済みの一覧を表示中",
   "Showing saved index"
  ],
- "暂用内置壁纸": [
-  "標準の壁紙で表示中",
-  "Using built-in wallpaper"
+ "暂时无法加载壁纸，请检查网络": [
+  "壁紙を読み込めません。接続を確認してください",
+  "Unable to load wallpaper. Check your connection."
  ],
  "工具按钮": [
   "ツールボタン",
