@@ -77,9 +77,12 @@ function framing(p){
   if($('fit'))$('fit').value=f.fit
   for(const [k,v] of Object.entries({zoom:f.zoom,darkness:p.shade,position:100*x/maxX,vertical:100*y/maxY})){
     const el=$(k)
-    if(el){el.value=Math.round(v);el.nextElementSibling.textContent=el.value+'%'}
+    if(el){
+      el.value=Math.round(v*10)/10
+      $(k+'Value').value=el.value
+    }
   }
-  if($('fullZoom'))$('fullZoom').textContent=f.zoom+'%'
+  if($('fullZoom'))$('fullZoom').value=f.zoom
 }
 window.addEventListener('resize',()=>current&&framing(current.prefs))
 function move(p,x,y){
@@ -89,7 +92,7 @@ function move(p,x,y){
 }
 function zoomAt(p,zoom,u=0,v=0){
   const f=frame(p),{x,y}=bounds(f),old=f.zoom
-  f.zoom=clamp(Math.round(zoom),25,400)
+  f.zoom=clamp(Math.round(zoom*10)/10,25,400)
   move(p,u+(x-u)*f.zoom/old,v+(y-v)*f.zoom/old)
 }
 function attachPan(state,el){
@@ -117,6 +120,26 @@ function resetFraming(state,fit){
   Object.assign(frame(state.prefs),{fit,zoom:100,x:0,y:0})
   framing(state.prefs);state.save()
 }
+function editPercent(input,commit){
+  let before
+  input.onfocus=()=>{before=input.value;input.select()}
+  input.onpointerdown=()=>{
+    if(document.activeElement!==input)input.addEventListener('click',()=>input.select(),{once:true})
+  }
+  input.onkeydown=e=>{
+    e.stopPropagation()
+    if(e.key==='Escape'||e.key==='Enter'){
+      e.preventDefault()
+      if(e.key==='Escape')input.value=before
+      input.blur()
+    }
+  }
+  input.onblur=()=>{
+    const value=input.valueAsNumber
+    input.value=Number.isFinite(value)?clamp(Math.round(value*10)/10,+input.min,+input.max):before
+    if(before!==input.value)commit(+input.value)
+  }
+}
 function setupFraming(state){
   framing(state.prefs)
   $('fit').onchange=e=>resetFraming(state,e.target.value)
@@ -130,6 +153,11 @@ function setupFraming(state){
       if(id==='vertical')move(p,x,v/100*maxY)
     }
     el.onchange=()=>state.save()
+    editPercent($(id+'Value'),v=>{
+      el.value=v
+      el.oninput()
+      state.save()
+    })
   }
   $('frameReset').onclick=()=>resetFraming(state,frame(state.prefs).fit)
   attachPan(state,$('previewBox'))
@@ -141,13 +169,14 @@ function fullFrame(state){
   over.id='fullEditor'
   over.innerHTML=`<div id="panSurface" tabindex="0"></div><div class="panTools">
     <span>${tr('拖动平移 · 滚轮缩放')}</span>
-    ${btn('minus','−','','soft','−')}<b id="fullZoom"></b>${btn('plus','+','','soft','+')}
+    ${btn('minus','−','','soft','−')}${percent('fullZoom',tr('缩放'),frame(state.prefs).zoom,25,400)}${btn('plus','+','','soft','+')}
     ${btn('contain',tr('适应屏幕'),'','soft',tr('适应屏幕'))}
     ${btn('cover',tr('铺满屏幕'),'','soft',tr('铺满屏幕'))}
     ${btn('center',tr('居中'),'','soft',tr('居中'))}
     ${btn('finish',tr('完成'),'check','primary',tr('完成'))}</div>`
   d.append(over)
   framing(state.prefs)
+  editPercent($('fullZoom'),value=>{zoomAt(state.prefs,value);state.save()})
   attachPan(state,$('panSurface'))
   $('panSurface').focus()
   over.addEventListener('pointerdown',e=>{
@@ -314,7 +343,8 @@ async function savedImages(state){
 }
 
 const toggler=(id,label,bool)=>`<label class="switchLine">${label}<input type="checkbox" role="switch" id="${id}" ${bool?'checked':''}></label>`
-const slider=(id,label,val,min=0,max=100)=>`<label class="slider">${label}<input id="${id}" type="range" value="${val}" min="${min}" max="${max}"><output>${val}%</output></label>`
+const percent=(id,label,val,min,max)=>`<span class="editPercent"><input id="${id}" aria-label="${label} (%)" type="number" step="0.1" min="${min}" max="${max}" value="${val}">%</span>`
+const slider=(id,label,val,min=0,max=100)=>`<div class="slider"><label for="${id}">${label}</label><input id="${id}" type="range" step="0.1" value="${val}" min="${min}" max="${max}">${percent(id+'Value',label,val,min,max)}</div>`
 export function settings(state,tab='wall'){
   releaseThumbs()
   const p=state.prefs,s=state.schedule,feed=state.feedInfo

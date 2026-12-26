@@ -1,5 +1,5 @@
 import {presets} from './presets.js'
-import {activeCard,presetFile} from './cards.js'
+import {activeCard,presetFile,metadata} from './cards.js'
 import {details,number,article} from './catalog.js'
 import {tr} from './i18n.js'
 import {$,toast} from './ui.js'
@@ -23,7 +23,7 @@ export function folders(p){
   const card=activeCard(p),idol=(presets[p.theme]||presets.MorinoRinze).file.split('/')[1]
   if(presetFile(card.path))return [idol]
   const {kind,fes,sf}=details(card.path)
-  return [idol,...(sf?['Song for Prism']:[]),fes?'FES':kind==='1'?'Produce':'Support']
+  return [idol,...(sf?['Song for Prism']:[]),kind==='art'?'Artwork':fes?'FES':kind==='1'?'Produce':'Support']
 }
 async function descend(root,parts,create){
   let folder=root
@@ -37,7 +37,8 @@ export async function saveFile(root,p,blob){
   const dir=await descend(root,folders(p),true),card=activeCard(p)
   const ext={'image/png':'png','image/jpeg':'jpg','image/webp':'webp','image/gif':'gif','image/avif':'avif','image/bmp':'bmp'}[blob.type.split(';')[0]]
   if(!ext)throw Error()
-  const base=card?(article(card.path)||card.path.split('CardImg-').pop().split('.')[0])+' - '+(card.title||number(card.path)):blob.name?.replace(/\.[^.]+$/,'')||'Custom'
+  const title=card&&((await metadata(card.path))?.[1]||card.title||number(card.path))
+  const base=card?(article(card.path)||card.path.split('CardImg-').pop().split('.')[0])+' - '+title:blob.name?.replace(/\.[^.]+$/,'')||'Custom'
   const clean=base.normalize('NFC').replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').slice(0,80).replace(/^[. ]+|[. ]+$/g,'')||'SC283'
   for(let i=0;i<1000;i++){
     const name=clean+(i?' ('+i+')':'')+'.'+ext

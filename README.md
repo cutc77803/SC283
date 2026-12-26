@@ -1,6 +1,6 @@
 # 283プロデューサー手帳 · SC283
 
-[下载 ZIP · ダウンロード · Download](https://github.com/cutc77803/SC283/releases/download/v2.8.1/SC283-v2.8.1.zip)
+[下载 ZIP · ダウンロード · Download](https://github.com/cutc77803/SC283/releases/download/v2.8.2/SC283-v2.8.2.zip)
 
 ## 简体中文
 

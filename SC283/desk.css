@@ -48,3 +48,9 @@
 .artTile.portraitCard img{object-fit:contain;background:#eef2fa}
 .albumTools #cardFind{min-width:80px;width:130px}
 @media(max-width:760px){.albumTools{gap:5px}.albumTools #cardGame{max-width:140px}#cardTiles{height:calc(100vh - 305px)}}
+
+.config .previewRow .slider{grid-template-columns:max-content minmax(38px,1fr) 72px}
+.editPercent{display:inline-flex;align-items:center;justify-content:flex-end;gap:2px;font-size:12px;font-variant-numeric:tabular-nums}
+.editPercent input[type=number]{box-sizing:border-box;appearance:textfield;width:56px;min-width:0;height:24px;text-align:right;padding:2px 4px;margin:0;font:inherit;color:inherit;background:transparent;border:1px solid transparent;border-radius:6px;cursor:text}
+.editPercent input::-webkit-inner-spin-button,.editPercent input::-webkit-outer-spin-button{appearance:none;margin:0}
+.editPercent input:hover,.editPercent input:focus{border-color:currentColor;background:#80aaff20}

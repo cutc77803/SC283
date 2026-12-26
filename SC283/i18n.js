@@ -9,6 +9,9 @@ export function eventCount(n){
   return lang==='en'?n+(n===1?' event':' events'):n+' '+tr('场')
 }
 const strings={
+ "参考图":["参考画像","Artwork"],
+ "说明性名称，无独立卡牌记录":["説明用の名称・単独のカード情報なし","Descriptive label · no separate card record"],
+ "实装日待核实":["実装日確認中","Release date unconfirmed"],
  "收录日期":["掲載日","Indexed"],
  "打开目录":["フォルダーを開く","Open folder"],
  "更改目录":["保存先を変更","Change folder"],

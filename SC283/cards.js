@@ -2,13 +2,12 @@ import {tr} from './i18n.js'
 import {presets} from './presets.js'
 import {cast} from './cast.js'
 import {escape as h} from './model.js'
-import {$,modal,btn,db,toast} from './ui.js'
-import {owner,number,article,identity,details,alternatives,matches,updateIndex} from './catalog.js'
+import {$,modal,btn,db,toast,send} from './ui.js'
+import {owner,number,article,identity,details,alternatives,matches,indexKey,mirror} from './catalog.js'
 const host='https://image.shinycolors.wiki/'
-const indexKey='artIndex:v3'
-let index,refreshing
+let index
 const baseIndex=()=>index??=fetch('cards.json').then(r=>r.json())
-async function metadata(path){
+export async function metadata(path){
   const extra=await db.get(indexKey)
   return extra?.[indexKey]?.rows?.find(r=>r[0]===path)||(await baseIndex()).find(r=>r[0]===path)
 }
@@ -33,6 +32,7 @@ async function articleImage(path,signal){
 async function art(path,small,signal){
   if(article(path))return articleImage(path,signal)
   if(!owner(path)||owner(path)>cast.length)throw Error()
+  if(mirror(path))return imageFile(mirror(path),signal)
   const file=path.split('/').pop()
   if(small){
     const width=details(path).sf?500:300
@@ -81,7 +81,7 @@ async function highResolution(path,reference){
   }finally{src.close()}
 }
 const storeName='283-online-active'
-const cacheURL=path=>host+path+'?quality=hd3'
+const cacheURL=path=>host+path+'?quality=hd4'
 export const presetFile=path=>defaults.get(path)?.file
 export async function cardBlob(path,commit=false){
   const file=presetFile(path)
@@ -95,7 +95,7 @@ export async function cardBlob(path,commit=false){
   const cached=await cache.match(cacheURL(path))
   const retry=Number(cached?.headers.get('X-Retry-After'))
   if(cached&&(!retry||retry>Date.now()))return cached.blob()
-  const legacy=cached||await cache.match(host+path+'?quality=hd2')||await cache.match(host+path)
+  const legacy=cached||await cache.match(host+path+'?quality=hd3')||await cache.match(host+path+'?quality=hd2')||await cache.match(host+path)
   const ref=legacy?await legacy.blob():await art(path,false)
   const probe=await createImageBitmap(ref);probe.close()
   const b=await highResolution(path,ref).catch(()=>ref)
@@ -128,14 +128,23 @@ export async function browseCards(p,state,onPick,back){
   modal(p.idol+'  ·  '+tr('卡面'),`<section id="album"><div class="albumTools">
     ${btn('back',tr('返回'),'left','soft',tr('返回'))}
     <select id="cardGame" aria-label="Game"><option value="">${tr("全部")}</option><option value="enza">Shiny Colors</option><option value="prism">Song for Prism</option></select>
-    <select id="cardKind"><option value="">${tr('全部')}</option><option value="1">P</option><option value="2">S</option><option value="fes">FES</option></select>
+    <select id="cardKind"><option value="">${tr('全部')}</option><option value="1">P</option><option value="2">S</option><option value="fes">FES</option><option value="art">${tr("参考图")}</option></select>
     <input type="search" id="cardFind" placeholder="${tr('卡名或编号')}">
     <strong id="count"></strong>${btn('reload',tr('更新索引'),'refresh','soft',tr('更新索引'))}</div>
     <div id="cardTiles"></div><div class="albumFoot"><a target="_blank" rel="noreferrer" href="https://shinycolors.wiki/wiki/Card_List">Shinycolors Wiki ↗</a><a target="_blank" rel="noreferrer" href="https://gameo.jp/imassc/">GameΩ ↗</a><span id="cardState"></span></div></section>`,'albumDialog')
   const panel=$('album'),tiles=$('cardTiles'),status=$('cardState')
   const blobs=new Map(),controller=new AbortController(),waiting=new Set()
   let busy=0,choosing=false,closed=false
+  const onChange=(changes,area)=>{
+    if(area!=='local'||closed||choosing||!panel.isConnected||reload.disabled)return
+    const rows=changes[indexKey]?.newValue?.rows
+    if(!rows)return
+    const top=tiles.scrollTop
+    map.clear();merge(base);merge(rows);render();tiles.scrollTop=top
+  }
+  chrome.storage.onChanged?.addListener(onChange)
   function done(){
+    chrome.storage.onChanged?.removeListener(onChange)
     closed=true;observer.disconnect();controller.abort()
     waiting.clear()
     for(const u of blobs.values())URL.revokeObjectURL(u)
@@ -172,8 +181,10 @@ export async function browseCards(p,state,onPick,back){
     $('count').textContent=rows.length
     tiles.innerHTML=rows.map(([path,name,date])=>{
       const code=number(path),info=details(path),pin=path===preset.path
-      const badge=(pin?tr('预设卡面')+' · ':'')+info.label
-      return `<button class="artTile ${active===path?'pickedArt':''} ${info.portrait?'portraitCard':''}" ${pin?'data-default="1"':'data-art="'+path+'"'} title="${h(name)} · ${code} ${date.endsWith('↑')?tr('收录日期')+' ':''}${h(date)}"><img data-path="${path}" alt="…"><b>${h(name||code)}</b><small>${badge}　${h(date==='new'?'NEW':date)}</small></button>`
+      const artOnly=info.kind==='art'
+      const when=artOnly?tr('说明性名称，无独立卡牌记录'):date||tr('实装日待核实')
+      const badge=artOnly?'SFP · '+tr('参考图'):(pin?tr('预设卡面')+' · ':'')+info.label
+      return `<button class="artTile ${active===path?'pickedArt':''} ${info.portrait?'portraitCard':''}" ${pin?'data-default="1"':'data-art="'+path+'"'} title="${h(name)} · ${h(p.idol)} · ${code} · ${h(when)}"><img data-path="${path}" alt="…"><b>${h(name||code)}</b><small>${badge}　${artOnly?'':h(when)}</small></button>`
     }).join('')
     tiles.scrollTop=0;tiles.querySelectorAll('img[data-path]').forEach(img=>observer.observe(img))
   }
@@ -197,15 +208,14 @@ export async function browseCards(p,state,onPick,back){
   reload.onclick=async()=>{
     reload.disabled=true;reload.classList.add('spin')
     try{
-      const rows=await (refreshing??=updateIndex(base,extra?.rows||[]).finally(()=>{refreshing=null}))
-      await db.set({[indexKey]:{rows,at:Date.now()}})
+      const rows=await send('gallery')
       if(!closed&&!choosing){
         const top=tiles.scrollTop
-        merge(rows);render();tiles.scrollTop=top
+        map.clear();merge(base);merge(rows);render();tiles.scrollTop=top
         status.textContent=tr('已更新')
       }
     }catch{status.textContent=tr('已保留本地索引')}
     finally{reload.disabled=false;reload.classList.remove('spin')}
   }
-  if(Date.now()-(extra?.at||0)>21600000)reload.click()
+  if(Date.now()-(extra?.at||0)>3600000)reload.click()
 }

@@ -1,3 +1,4 @@
+import {indexKey,updateIndex} from './catalog.js'
 import {attachChanges,scheduleRows} from './changes.js'
 import {fetchGuide,exclusions} from './programs.js'
 import {cast,official,profiles} from './cast.js'
@@ -196,6 +197,15 @@ async function updateFeed() {
 }
 const syncCalendar=()=>single('calendar',calendar)
 const syncFeed=()=>single('feed',updateFeed)
+function refreshCards(){
+  return single('gallery',async()=>{
+    const extra=(await db.get(indexKey))[indexKey]
+    const base=await (await fetch(chrome.runtime.getURL('cards.json'))).json()
+    const rows=await updateIndex(base,extra?.rows||[])
+    await db.set({[indexKey]:{rows,at:Date.now()}})
+    return rows
+  })
+}
 async function maintain(forceFeed=false) {
   if(forceFeed||!await chrome.alarms.get('updates'))await chrome.alarms.create('updates',{periodInMinutes:15})
   const {calendarCheck=0,feedCheck=0,schedule,feedInfo}=await db.get(['calendarCheck','feedCheck','schedule','feedInfo'])
@@ -205,7 +215,9 @@ async function maintain(forceFeed=false) {
   // An interrupted run has a start time but no matching completion. single() joins active runs.
   const due=!schedule?.offAir||now-calendarCheck>=7200000||!schedule?.episodes||day(calendarCheck)!==today()||retry||!schedule?.checked||schedule.checked<calendarCheck
   const feedDue=forceFeed||now-feedCheck>=14*60000||!feedInfo?.at||feedInfo.at<feedCheck
-  await Promise.allSettled([due?syncCalendar():null,feedDue?syncFeed():null])
+  const index=(await db.get(indexKey))[indexKey]
+  const galleryDue=now-(index?.at||0)>=3600000
+  await Promise.allSettled([galleryDue?refreshCards():null,due?syncCalendar():null,feedDue?syncFeed():null])
 }
 chrome.runtime.onStartup.addListener(()=>maintain(true))
 chrome.runtime.onInstalled.addListener(()=>maintain(true))
@@ -213,7 +225,7 @@ chrome.alarms.onAlarm.addListener(a=>{if(a.name==='updates')maintain()})
 chrome.action.onClicked.addListener(()=>chrome.tabs.create({url:chrome.runtime.getURL('newtab.html#calendar')}))
 chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
   if(sender.id!==chrome.runtime.id)return
-  const handler={calendar:syncCalendar,feed:syncFeed,member:()=>refreshMember(msg.id),check:maintain,shared:async()=>shared((await db.get('remote')).remote)}
+  const handler={gallery:refreshCards,calendar:syncCalendar,feed:syncFeed,member:()=>refreshMember(msg.id),check:maintain,shared:async()=>shared((await db.get('remote')).remote)}
   if(Object.hasOwn(handler,msg.type)){
     handler[msg.type]().then(r=>reply(r||{ok:true}),e=>reply({error:e.message}))
     return true
