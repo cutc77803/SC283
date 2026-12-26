@@ -9,6 +9,13 @@ export function eventCount(n){
   return lang==='en'?n+(n===1?' event':' events'):n+' '+tr('场')
 }
 const strings={
+ "收录日期":["掲載日","Indexed"],
+ "打开目录":["フォルダーを開く","Open folder"],
+ "更改目录":["保存先を変更","Change folder"],
+ "首次请选中插件的 Wallpapers 文件夹":["初回は拡張機能の Wallpapers フォルダーを選択してください","First select the extension’s Wallpapers folder"],
+ "此浏览器不支持文件夹授权":["フォルダーへのアクセスに対応していません","This browser cannot grant folder access"],
+ "请检查文件夹权限或重新选择目录":["フォルダーの権限を確認するか、保存先を選び直してください","Check folder access or choose a folder again"],
+ "已保存原图":["原画像を保存しました","Original saved"],
  "保存原图":["原画像を保存","Save original"],
  "打开所在文件夹":["保存先を開く","Show in folder"],
  "下载文件夹":["ダウンロード","Downloads"],

@@ -3,47 +3,43 @@ import {presets} from './presets.js'
 import {cast} from './cast.js'
 import {escape as h} from './model.js'
 import {$,modal,btn,db,toast} from './ui.js'
+import {owner,number,article,identity,details,alternatives,matches,updateIndex} from './catalog.js'
 const host='https://image.shinycolors.wiki/'
-const api='https://shinycolors.wiki/w/api.php'
-const valid=/^[a-f0-9]\/[a-f0-9]{2}\/CardImg-(\d{10})(?:_FES)?(?:_\d+)?\.jpg$/
-let index
-const seq=p=>String(cast.indexOf(p)+1).padStart(3,'0')
-const number=path=>path.match(valid)?.[1]
-const rarity=code=>['','N','R','SR','SSR','UR'][Number(code[2])]||'EX'
+const indexKey='artIndex:v3'
+let index,refreshing
+const baseIndex=()=>index??=fetch('cards.json').then(r=>r.json())
+async function metadata(path){
+  const extra=await db.get(indexKey)
+  return extra?.[indexKey]?.rows?.find(r=>r[0]===path)||(await baseIndex()).find(r=>r[0]===path)
+}
 const defaults=new Map(Object.values(presets).map(c=>[c.path,c]))
 export const activeCard=p=>!p.custom&&(p.cards?.[p.theme]||presets[p.theme]||presets.MorinoRinze)
 export const cardKey=p=>activeCard(p)?.path||p.theme
 
-let refreshing
-// Page through the shared metadata index once per day. Never fetch artwork here.
-async function fresh(base){
-  const paths=new Set(),known=new Set(base.map(([path])=>path))
-  let next='',seen=0
-  for(let page=0;page<25;page++){
-    const params=new URLSearchParams({action:'query',format:'json',list:'allimages',aiprefix:'CardImg-',ailimit:500,aiprop:'url|size'})
-    if(next)params.set('aicontinue',next)
-    const response=await fetch(api+'?'+params,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(13000)})
-    if(!response.ok)throw Error()
-    const data=await response.json()
-    for(const a of data.query.allimages){
-      if(!a.url?.startsWith(host)||a.width/a.height<=1.45||a.width<900||a.height<500)continue
-      const path=a.url.slice(host.length),idx=Number(number(path)?.slice(3,6))
-      if(idx>=1&&idx<=cast.length){
-        seen++
-        if(!known.has(path))paths.add(path)
-      }
-    }
-    next=data.continue?.aicontinue
-    if(!next)break
+const liveImages=new Map()
+async function articleImage(path,signal){
+  if(!liveImages.has(path)){
+    const id=article(path)
+    const res=await fetch('https://gameo.jp/imassc/'+id,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(9000)})
+    if(!res.ok)throw Error()
+    const idol=cast[owner(path)-1].idol.replace(/\s/g,'')
+    const links=[...(await res.text()).matchAll(/(?:href|src)="(https:\/\/gameo\.jp\/img\/imassc(?:_prism)?\/(?:card|illust)\/[^"]+\.(?:jpg|webp|png))"/gi)]
+    const url=links.map(m=>m[1]).find(u=>u.includes(idol)&&!u.includes(idol+'2.'))
+    if(!url)throw Error()
+    liveImages.set(path,url)
   }
-  if(next||seen<base.length*0.8)throw Error()
-  return [...paths]
+  return imageFile(liveImages.get(path),signal)
 }
 async function art(path,small,signal){
-  if(!valid.test(path))throw Error()
+  if(article(path))return articleImage(path,signal)
+  if(!owner(path)||owner(path)>cast.length)throw Error()
   const file=path.split('/').pop()
-  const target=small?'thumb/'+path+'/300px-'+file:path
-  return imageFile(host+target,signal)
+  if(small){
+    const width=details(path).sf?500:300
+    try{return await imageFile(host+'thumb/'+path+'/'+width+'px-'+file,signal)}
+    catch{if(signal?.aborted)throw Error()}
+  }
+  return imageFile(host+path,signal)
 }
 async function imageFile(url,signal){
   const r=await fetch(url,{cache:'no-store',credentials:'omit',redirect:'error',signal:signal&&AbortSignal.any?AbortSignal.any([signal,AbortSignal.timeout(14000)]):AbortSignal.timeout(14000),referrerPolicy:'no-referrer'})
@@ -55,14 +51,10 @@ async function imageFile(url,signal){
 // GameΩ uses Japanese titles and a trailing 2 for FES. Verify each
 // candidate against the indexed picture before accepting a higher resolution.
 async function highResolution(path,reference){
-  const rows=await(index??=fetch('cards.json').then(r=>r.json()))
-  const row=rows.find(r=>r[0]===path)
-  const idol=cast[Number(number(path).slice(3,6))-1]
-  if(!row?.[1]||!idol||/_\d+\.jpg$/.test(path))return reference
-  const title=row[1].replace(/[/:#]/g,'').replace(/’/g,"'").replace(/…/g,'...')
-  const name='【'+title+'】'+idol.idol.replace(/\s/g,'')+(path.includes('_FES')?'2':'')
-  const base='https://gameo.jp/img/imassc/card/'+encodeURIComponent(name)+'.'
-  const formats=row[2]>'2024/10/08'?['webp','jpg']:['jpg','webp']
+  if(article(path))return reference
+  const row=await metadata(path)
+  const urls=row?alternatives(...row):[]
+  if(!urls.length)return reference
   const src=await createImageBitmap(reference)
   try{
     const ctx=new OffscreenCanvas(32,18).getContext('2d',{willReadFrequently:true})
@@ -72,10 +64,10 @@ async function highResolution(path,reference){
       return ctx.getImageData(0,0,32,18).data
     }
     const expected=sample(src)
-    for(const ext of formats){
+    for(const url of urls){
       let img
       try{
-        const blob=await imageFile(base+ext,AbortSignal.timeout(6500))
+        const blob=await imageFile(url,AbortSignal.timeout(6500))
         img=await createImageBitmap(blob)
         if(img.width<=src.width||img.height<=src.height||Math.abs(img.width/img.height-src.width/src.height)>.025)continue
         const actual=sample(img)
@@ -89,7 +81,7 @@ async function highResolution(path,reference){
   }finally{src.close()}
 }
 const storeName='283-online-active'
-const cacheURL=path=>host+path+'?quality=hd2'
+const cacheURL=path=>host+path+'?quality=hd3'
 export const presetFile=path=>defaults.get(path)?.file
 export async function cardBlob(path,commit=false){
   const file=presetFile(path)
@@ -98,12 +90,12 @@ export async function cardBlob(path,commit=false){
     if(!response.ok)throw Error('Missing preset')
     return response.blob()
   }
-  if(!valid.test(path))throw Error()
+  if(!owner(path)||owner(path)>cast.length)throw Error()
   const cache=await caches.open(storeName)
   const cached=await cache.match(cacheURL(path))
   const retry=Number(cached?.headers.get('X-Retry-After'))
   if(cached&&(!retry||retry>Date.now()))return cached.blob()
-  const legacy=cached||await cache.match(host+path)
+  const legacy=cached||await cache.match(host+path+'?quality=hd2')||await cache.match(host+path)
   const ref=legacy?await legacy.blob():await art(path,false)
   const probe=await createImageBitmap(ref);probe.close()
   const b=await highResolution(path,ref).catch(()=>ref)
@@ -114,23 +106,28 @@ export async function remember(path,b){
   if(defaults.has(path))return
   const cache=await caches.open(storeName)
   const img=await createImageBitmap(b)
-  const retry=img.width<1900?Date.now()+86400000:0
+  const retry=!article(path)&&!details(path).portrait&&img.width<1900?Date.now()+86400000:0
   img.close()
   await cache.put(cacheURL(path),new Response(b,{headers:{'Content-Type':b.type,'X-Retry-After':String(retry)}}))
-  for(const req of await cache.keys())if(req.url!==cacheURL(path))await cache.delete(req)
+  // Retain the latest selection per idol for offline switching.
+  for(const req of await cache.keys()){
+    const previous=new URL(req.url).pathname.slice(1)
+    if(req.url!==cacheURL(path)&&owner(previous)===owner(path))await cache.delete(req)
+  }
 }
 export async function browseCards(p,state,onPick,back){
-  const d=$('modal'),id=seq(p),cacheKey='artIndex:v2'
-  const base=await(index??=fetch('cards.json').then(r=>r.json()))
-  const extra=(await db.get(cacheKey))[cacheKey]
+  const d=$('modal'),id=cast.indexOf(p)+1
+  const base=await baseIndex()
+  const extra=(await db.get(indexKey))[indexKey]
   if(!d.open)return
-  const map=new Map(base.filter(([path])=>number(path)?.slice(3,6)===id).map(row=>[row[0],row]))
-  function merge(paths){
-    for(const path of paths||[])if(number(path)?.slice(3,6)===id&&!map.has(path))map.set(path,[path,'','new'])
+  const map=new Map()
+  function merge(rows){
+    for(const row of rows||[])if(owner(row[0])===id)map.set(row[0],row)
   }
-  merge(extra?.paths)
+  merge(base);merge(extra?.rows)
   modal(p.idol+'  ·  '+tr('卡面'),`<section id="album"><div class="albumTools">
     ${btn('back',tr('返回'),'left','soft',tr('返回'))}
+    <select id="cardGame" aria-label="Game"><option value="">${tr("全部")}</option><option value="enza">Shiny Colors</option><option value="prism">Song for Prism</option></select>
     <select id="cardKind"><option value="">${tr('全部')}</option><option value="1">P</option><option value="2">S</option><option value="fes">FES</option></select>
     <input type="search" id="cardFind" placeholder="${tr('卡名或编号')}">
     <strong id="count"></strong>${btn('reload',tr('更新索引'),'refresh','soft',tr('更新索引'))}</div>
@@ -165,23 +162,18 @@ export async function browseCards(p,state,onPick,back){
   d.addEventListener('close',done,{once:true})
   panel.querySelector('[data-cmd=back]').onclick=()=>{done();back()}
   function render(){
-    const kind=$('cardKind').value,q=$('cardFind').value.toLowerCase().trim()
+    const kind=$('cardKind').value,game=$('cardGame').value,q=$('cardFind').value.trim()
     observer.disconnect();waiting.clear()
-    const rows=[...map.values()].filter(([path,title])=>{
-      const code=number(path)
-      return (!kind||(kind==='fes'?path.includes('_FES'):code[0]===kind))&&(title+' '+code+' '+rarity(code)).toLowerCase().includes(q)
-    }).sort((a,b)=>b[2].localeCompare(a[2])||b[0].split('/')[2].localeCompare(a[0].split('/')[2]))
-    const preset=presets[p.id],prism=preset.path.includes('SfpCardImg-')
-    const active=activeCard(state.prefs)?.path
-    const pin=(!kind||kind===(prism?'2':number(preset.path)[0])||(kind==='fes'&&preset.path.includes('_FES')))&&
-      (preset.title+' '+preset.path+' '+(prism?'SR':rarity(number(preset.path)))).toLowerCase().includes(q)
-    const rest=rows.filter(([path])=>!pin||path!==preset.path)
-    $('count').textContent=rest.length+Number(pin)
-    const label=prism?'S-SR · Song for Prism':(number(preset.path)[0]==='1'?'P':'S')+'-'+rarity(number(preset.path))+(preset.path.includes('_FES')?' · FES':'')
-    tiles.innerHTML=(pin?`<button data-default="1" class="artTile ${active===preset.path?'pickedArt':''}"><img data-path="${preset.path}" alt=""><b>${h(preset.title)}</b><small>${tr('预设卡面')} · ${label}</small></button>`:'')+rest.map(([path,name,date])=>{
-      const code=number(path),variant=(path.match(/_(\d+)\.jpg/)||[])[1]
-      const badge=(code[0]==='1'?'P':'S')+'-'+rarity(code)+(path.includes('_FES')?' · FES':'')+(variant?' · '+variant:'')
-      return `<button class="artTile ${active===path?'pickedArt':''}" data-art="${path}" title="${h(name)} · ${code} ${h(date)}"><img data-path="${path}" alt="…"><b>${h(name||code)}</b><small>${badge}　${h(date==='new'?'NEW':date)}</small></button>`
+    const preset=presets[p.id],active=activeCard(state.prefs)?.path
+    if(!map.has(preset.path))map.set(preset.path,[preset.path,preset.title,''])
+    const known=new Set([...map.values()].filter(r=>!article(r[0])).map(identity))
+    const rows=[...map.values()].filter(row=>(!article(row[0])||!known.has(identity(row)))&&matches(row,game,kind,q)).sort((a,b)=>
+      Number(b[0]===preset.path)-Number(a[0]===preset.path)||b[2].localeCompare(a[2])||number(b[0]).localeCompare(number(a[0])))
+    $('count').textContent=rows.length
+    tiles.innerHTML=rows.map(([path,name,date])=>{
+      const code=number(path),info=details(path),pin=path===preset.path
+      const badge=(pin?tr('预设卡面')+' · ':'')+info.label
+      return `<button class="artTile ${active===path?'pickedArt':''} ${info.portrait?'portraitCard':''}" ${pin?'data-default="1"':'data-art="'+path+'"'} title="${h(name)} · ${code} ${date.endsWith('↑')?tr('收录日期')+' ':''}${h(date)}"><img data-path="${path}" alt="…"><b>${h(name||code)}</b><small>${badge}　${h(date==='new'?'NEW':date)}</small></button>`
     }).join('')
     tiles.scrollTop=0;tiles.querySelectorAll('img[data-path]').forEach(img=>observer.observe(img))
   }
@@ -200,21 +192,20 @@ export async function browseCards(p,state,onPick,back){
     }catch{status.textContent=tr('卡面暂时无法加载，请重试')}
     finally{choosing=false;b.classList.remove('busy')}
   }
-  $('cardFind').oninput=$('cardKind').onchange=render;render()
+  $('cardFind').oninput=$('cardKind').onchange=$('cardGame').onchange=render;render()
   const reload=panel.querySelector('[data-cmd=reload]')
   reload.onclick=async()=>{
     reload.disabled=true;reload.classList.add('spin')
     try{
-      const paths=await (refreshing??=fresh(base).finally(()=>{refreshing=null}))
-      await db.set({[cacheKey]:{paths,at:Date.now()}})
+      const rows=await (refreshing??=updateIndex(base,extra?.rows||[]).finally(()=>{refreshing=null}))
+      await db.set({[indexKey]:{rows,at:Date.now()}})
       if(!closed&&!choosing){
-        const n=map.size,top=tiles.scrollTop
-        merge(paths)
-        if(n!==map.size){render();tiles.scrollTop=top}
+        const top=tiles.scrollTop
+        merge(rows);render();tiles.scrollTop=top
         status.textContent=tr('已更新')
       }
     }catch{status.textContent=tr('已保留本地索引')}
     finally{reload.disabled=false;reload.classList.remove('spin')}
   }
-  if(Date.now()-(extra?.at||0)>86400000)reload.click()
+  if(Date.now()-(extra?.at||0)>21600000)reload.click()
 }

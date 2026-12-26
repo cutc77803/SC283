@@ -1,3 +1,5 @@
+import {bindExport} from './folders.js'
+import {details} from './catalog.js'
 import {browseCards,activeCard,cardKey,cardBlob,presetFile} from './cards.js'
 import {stylePanel,bindStyle} from './appearance.js'
 import {tr,locale,region} from './i18n.js'
@@ -175,15 +177,22 @@ export async function background(state){
   const p=state.prefs,wall=$('wall')
   current=state;framing(p);particles(p)
   const key=imageKey(p)
-  if(key===wallKey)return
+  if(key===wallKey){
+    try{
+      const old=JSON.parse(localStorage.getItem('firstWall')||'{}')
+      if(old.key===key&&(old.pos!==wall.style.backgroundPosition||old.size!==wall.style.backgroundSize||old.shade!==p.shade/100)){
+        localStorage.setItem('firstWall',JSON.stringify({...old,shade:p.shade/100,w:innerWidth,h:innerHeight,size:wall.style.backgroundSize,pos:wall.style.backgroundPosition}))
+      }
+    }catch{}
+    return
+  }
   wallKey=key;resolution=''
   const version=++wallVersion
-  if(objectURL){URL.revokeObjectURL(objectURL);objectURL=null}
-  let src
+  let src,nextURL
   if(p.custom)try {
     const file=await images('get',fileKey(p))
     if(version!==wallVersion)return
-    if(file)src=objectURL=URL.createObjectURL(file)
+    if(file)src=nextURL=URL.createObjectURL(file)
     else toast(tr('本机未找到自定义壁纸，请重新选择'))
   }catch{toast(tr('无法读取自定义壁纸'))}
   const card=activeCard(p)
@@ -192,7 +201,7 @@ export async function background(state){
     try{
       const art=await cardBlob(card.path,true)
       if(version!==wallVersion)return
-      src=objectURL=URL.createObjectURL(art)
+      src=nextURL=URL.createObjectURL(art)
     }catch{if(version===wallVersion)toast(tr('暂时无法加载壁纸，请检查网络'))}
   }
   if(!src){
@@ -201,8 +210,15 @@ export async function background(state){
   }
   const img=new Image()
   img.src=src
-  await img.decode().catch(()=>{})
-  if(version!==wallVersion)return
+  img.fetchPriority='high'
+  try{await img.decode()}catch{
+    if(nextURL)URL.revokeObjectURL(nextURL)
+    if(version===wallVersion){wallKey='';toast(tr('暂时无法加载壁纸，请检查网络'))}
+    return
+  }
+  if(version!==wallVersion){if(nextURL)URL.revokeObjectURL(nextURL);return}
+  const previous=objectURL
+  objectURL=nextURL
   resolution=img.naturalWidth?img.naturalWidth+' × '+img.naturalHeight:''
   if($('wallSize'))$('wallSize').textContent=resolution
   aspect=img.naturalWidth/img.naturalHeight||16/9
@@ -219,6 +235,28 @@ export async function background(state){
   }
   $('backfill').style.backgroundImage=backdrop
   framing(state.prefs)
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    if(previous)URL.revokeObjectURL(previous)
+    if(version!==wallVersion)return
+    const cover=$('firstPaint')
+    if(cover){
+      cover.classList.add('ready')
+      setTimeout(()=>{cover.remove();document.documentElement.style.removeProperty('--first-image')},220)
+    }
+    try{
+      const old=JSON.parse(localStorage.getItem('firstWall')||'{}')
+      let preview=old?.key===key&&old.preview
+      if(!preview){
+        const small=document.createElement('canvas')
+        const scale=Math.min(1,640/Math.max(img.naturalWidth,img.naturalHeight))
+        small.width=Math.max(1,Math.round(img.naturalWidth*scale))
+        small.height=Math.max(1,Math.round(img.naturalHeight*scale))
+        small.getContext('2d').drawImage(img,0,0,small.width,small.height)
+        preview=small.toDataURL('image/jpeg',.83)
+      }
+      localStorage.setItem('firstWall',JSON.stringify({key,preview,file:card&&presetFile(card.path),shade:p.shade/100,w:innerWidth,h:innerHeight,size:wall.style.backgroundSize,pos:wall.style.backgroundPosition}))
+    }catch{}
+  }))
 }
 export async function stepWall(state,dir){
   const saved=await images('getAllKeys').catch(()=>[])
@@ -277,62 +315,6 @@ async function savedImages(state){
 
 const toggler=(id,label,bool)=>`<label class="switchLine">${label}<input type="checkbox" role="switch" id="${id}" ${bool?'checked':''}></label>`
 const slider=(id,label,val,min=0,max=100)=>`<label class="slider">${label}<input id="${id}" type="range" value="${val}" min="${min}" max="${max}"><output>${val}%</output></label>`
-function filePart(s){
-  return String(s).normalize('NFC').replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').replace(/^[. ]+|[. ]+$/g,'').slice(0,60)||'SC283'
-}
-async function exportOriginal(p){
-  const card=activeCard(p),idol=person[p.theme]
-  let blob,folder,name
-  if(p.custom){
-    blob=await images('get',fileKey(p))
-    folder='Custom'
-    name=filePart(blob.name?.replace(/\.[^.]+$/,'')||fileKey(p))
-  }else{
-    folder=filePart(idol.unit)+'/'+filePart(idol.idol.replace(/\s/g,''))
-    if(card){
-      blob=await cardBlob(card.path,true)
-      const code=card.path.split('CardImg-').pop().split('.')[0]
-      folder+='/'+(code.includes('_FES')?'FES':code.startsWith('2')?'Support':'Produce')
-      name=code+' - '+filePart(card.title||idol.idol)
-    }else throw Error()
-  }
-  const ext={'image/png':'png','image/jpeg':'jpg','image/webp':'webp','image/gif':'gif','image/avif':'avif','image/bmp':'bmp'}[blob.type.split(';')[0]]
-  if(!ext)throw Error()
-  const url=URL.createObjectURL(blob)
-  try{
-    const id=await chrome.downloads.download({url,filename:'SC283/Wallpapers/'+folder+'/'+name+'.'+ext,saveAs:false,conflictAction:'uniquify'})
-    await db.set({['wallDownload:'+imageKey(p)]:id})
-    return id
-  }finally{setTimeout(()=>URL.revokeObjectURL(url),60000)}
-}
-function bindExport(p){
-  const save=$('saveOriginal'),show=$('showOriginal'),line=$('wallLocation')
-  const key='wallDownload:'+imageKey(p),permission={permissions:['downloads']}
-  async function locate(id){
-    if(!Number.isInteger(id)||!await chrome.permissions.contains(permission))return
-    const [item]=await chrome.downloads.search({id})
-    if(!item||item.state==='interrupted'||(item.state==='complete'&&!item.exists)){
-      show.hidden=true
-      line.textContent=tr('下载文件夹')+' / SC283 / Wallpapers'
-      if(item?.state==='interrupted')toast(tr('未能保存原图'))
-      return
-    }
-    if(item.filename)line.textContent=item.filename
-    show.hidden=false
-    show.onclick=()=>chrome.downloads.show(id)
-    if(item.state==='in_progress'&&line.isConnected)setTimeout(()=>locate(id).catch(()=>{}),700)
-  }
-  db.get(key).then(data=>locate(data[key])).catch(()=>{})
-  save.onclick=async()=>{
-    save.disabled=true
-    try{
-      if(!await chrome.permissions.request(permission))return
-      const id=await exportOriginal(structuredClone(p))
-      await locate(id)
-    }catch{toast(tr('未能保存原图'))}
-    finally{save.disabled=false}
-  }
-}
 export function settings(state,tab='wall'){
   releaseThumbs()
   const p=state.prefs,s=state.schedule,feed=state.feedInfo
@@ -346,8 +328,8 @@ export function settings(state,tab='wall'){
       <div class="previewRow"><div id="previewBox" title="${tr('拖动平移 · 滚轮缩放')}"><div id="previewBg"></div><div id="previewImg"></div><div id="previewMask"></div></div>
       <div>${slider('darkness',tr('背景暗度'),p.shade)}${slider('zoom',tr('缩放'),frame(p).zoom,25,400)}${slider('position',tr('左右取景'),0,-100,100)}${slider('vertical',tr('上下取景'),0,-100,100)}
       <div class="row">${btn('expand',tr('全屏取景'),'layout','soft',tr('全屏取景'))}<span class="spacer"></span><button id="frameReset" class="text">${tr('重置')}</button></div></div></div>
-      <div class="wallExport"><span id="wallSize">${resolution}</span><button type="button" class="soft" id="saveOriginal">${tr('保存原图')}</button><button type="button" class="text" id="showOriginal" hidden>${tr('打开所在文件夹')}</button>
-        <span id="wallLocation">${tr('下载文件夹')} / SC283 / Wallpapers</span></div>
+      <div class="wallExport"><span id="wallSize">${resolution}</span><button type="button" class="soft" id="saveOriginal">${tr('保存原图')}</button><button type="button" class="text" id="showOriginal">${tr('打开目录')}</button><button type="button" class="text" id="chooseRoot">${tr('更改目录')}</button>
+        <span id="wallLocation">SC283 / Wallpapers</span></div>
       <section id="savedWalls" hidden><strong>${tr('我的壁纸')}</strong></section>
       <div class="effectRow">${Object.entries(effects).map(([id,name])=>`<button data-effect="${id}" aria-pressed="${!!p.effects?.includes(id)}">${icon('check',14)}${name}</button>`).join('')}</div>
       <div class="wallGrid">${cast.map(c=>`<button class="wallChoice ${!p.custom&&p.theme===c.id?'selected':''}" data-id="${c.id}" title="${c.idol}">${portrait(c)}<span>${c.idol}</span></button>`).join('')}</div>
@@ -383,7 +365,7 @@ export function settings(state,tab='wall'){
   function on(k,fn){d.querySelector('[data-cmd='+k+']').onclick=fn}
   if(tab==='wall'){
     setupFraming(state)
-    bindExport(p)
+    bindExport(p,prefs=>prefs.custom?images('get',fileKey(prefs)):cardBlob(activeCard(prefs).path,true))
     savedImages(state)
     on('expand',()=>fullFrame(state))
     d.querySelectorAll('[data-effect]').forEach(b=>b.onclick=()=>{
@@ -398,7 +380,11 @@ export function settings(state,tab='wall'){
       browseCards(c,state,card=>{
         const p=state.prefs
         p.cards??={}
-        if(card)p.cards[c.id]=card
+        if(card){
+          p.cards[c.id]=card
+          p.frames??={}
+          if(details(card.path).portrait)p.frames[card.path]??={fit:'contain',zoom:100,x:0,y:0}
+        }
         else delete p.cards[c.id]
         changeWall(state,c.id);d.close()
       },()=>settings(state,'wall')).catch(()=>toast(tr('卡面暂时无法加载，请重试')))

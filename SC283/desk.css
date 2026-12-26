@@ -42,3 +42,9 @@
 #wallSize{font-variant-numeric:tabular-nums;font-weight:600}
 #wallLocation{flex:1 1 180px;overflow-wrap:anywhere;user-select:text;font-size:12px}
 .wallExport .soft{padding:5px 12px}
+
+#wallLocation{flex:1 0 100%;color:#536587}
+#cardGame{max-width:165px;font-size:14px}
+.artTile.portraitCard img{object-fit:contain;background:#eef2fa}
+.albumTools #cardFind{min-width:80px;width:130px}
+@media(max-width:760px){.albumTools{gap:5px}.albumTools #cardGame{max-width:140px}#cardTiles{height:calc(100vh - 305px)}}
