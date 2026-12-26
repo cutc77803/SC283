@@ -1,4 +1,5 @@
-283プロデューサー手帳  2.6.0
+283プロデューサー手帳  2.6.1
+HTTP 同步默认关闭，保留已明确选择的设置。 HTTP sync defaults to off unless previously enabled. HTTP 同期は既定でオフです。
 日本語 / 简体中文 / English (US) / English (Australia)
 
 澳大利亚版显示全国通用节日和部分纪念日，不含各州特有假期或补休。

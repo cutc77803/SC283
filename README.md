@@ -2,7 +2,7 @@
 
 《偶像大师 闪耀色彩》非官方 Chrome / Edge 新标签页扩展，提供出演日历、生日提醒、卡片壁纸、成员动态和搜索入口。
 
-**[下载 SC283 v2.6.0 ZIP · Download · ダウンロード](https://github.com/cutc77803/SC283/releases/download/v2.6.0/SC283-v2.6.0.zip)**　|　[所有版本](https://github.com/cutc77803/SC283/releases)　|　[日本語・中文・English 使用说明](README.txt)
+**[下载 SC283 v2.6.1 ZIP · Download · ダウンロード](https://github.com/cutc77803/SC283/releases/download/v2.6.1/SC283-v2.6.1.zip)**　|　[所有版本](https://github.com/cutc77803/SC283/releases)　|　[日本語・中文・English 使用说明](README.txt)
 
 ## 安装与更新
 
@@ -11,6 +11,11 @@
 3. 点击“加载已解压的扩展程序”，选择内含 `manifest.json` 的 **SC283** 文件夹。打开新标签页即可使用。
 
 更新时保留原安装，覆盖原 SC283 目录中的文件，再点击扩展管理页的重新加载按钮。卸载可能导致本地数据丢失。
+
+## v2.6.1
+
+- 固定英文月份栏宽度，切换月份时保持导航和 Today 按钮位置不变。
+- HTTP 动态同步默认关闭，保留用户明确保存的选择。开启后服务端可以看到请求来源 IP 和公开账号列表。
 
 ## v2.6.0
 

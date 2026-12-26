@@ -126,7 +126,7 @@ async function officialTweets(old,legacyRows,known) {
   return {rows:results.filter(Boolean),ok:results.some(Boolean)||ids.some(id=>old['283']?.some(t=>t.id===id))}
 }
 async function updateFeed() {
-  const {feeds={},known=[],feedInfo={},useLegacy=true}=await db.get(['feeds','known','feedInfo','useLegacy'])
+  const {feeds={},known=[],feedInfo={},useLegacy=false}=await db.get(['feeds','known','feedInfo','useLegacy'])
   await db.set({feedCheck:Date.now()})
   let incoming=[]
   if(useLegacy)try {

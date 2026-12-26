@@ -291,7 +291,7 @@ export function settings(state,tab='wall'){
     sync:`<div class="syncLine"><b>${tr('出演日历')}</b><span>${tr('每两小时')} · ${fmt(s?.success)}</span></div>
       ${toggler('clues',tr('自动识别活动时间'),state.clues)}
       <div class="syncLine"><b>${tr('成员动态')}</b><span>${tr('每 15 分钟')} · ${fmt(feed?.at)}</span></div>
-      ${toggler('legacy',tr('同步公开动态')+' (HTTP)',state.useLegacy!==false)}
+      ${toggler('legacy',tr('同步公开动态')+' (HTTP)',state.useLegacy===true)}
       <h3>${tr('共享日历')}</h3>
       ${publisher?`<p>${h(fmt(state.curatedAt))}</p>`:''}
       <div class="row"><input id="remote" type="url" placeholder="https://…/events.json" value="${h(state.remote)}">${btn('subscribe',tr('订阅'),'','soft',tr('订阅'))}${state.remote?btn('unbind',tr('停用'),'','soft',tr('停用')):''}</div>
