@@ -1,4 +1,4 @@
-import {browseCards,activeCard,cardKey,cardBlob} from './cards.js'
+import {browseCards,activeCard,cardKey,cardBlob,presetFile} from './cards.js'
 import {stylePanel,bindStyle} from './appearance.js'
 import {tr,locale,region} from './i18n.js'
 import {cast,person} from './cast.js'
@@ -186,9 +186,11 @@ export async function background(state){
     if(file)src=objectURL=URL.createObjectURL(file)
     else toast(tr('本机未找到自定义壁纸，请重新选择'))
   }catch{toast(tr('无法读取自定义壁纸'))}
-  if(activeCard(p)){
+  const card=activeCard(p)
+  if(card)src=presetFile(card.path)
+  if(card&&!src){
     try{
-      const art=await cardBlob(activeCard(p).path,true)
+      const art=await cardBlob(card.path,true)
       if(version!==wallVersion)return
       src=objectURL=URL.createObjectURL(art)
     }catch{if(version===wallVersion)toast(tr('暂时无法加载壁纸，请检查网络'))}

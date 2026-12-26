@@ -40,7 +40,6 @@ async function fresh(base){
   return [...paths]
 }
 async function art(path,small,signal){
-  if(defaults.has(path)&&small)return presetBlob(defaults.get(path))
   if(!valid.test(path))throw Error()
   const file=path.split('/').pop()
   const target=small?'thumb/'+path+'/300px-'+file:path
@@ -91,34 +90,14 @@ async function highResolution(path,reference){
 }
 const storeName='283-online-active'
 const cacheURL=path=>host+path+'?quality=hd2'
-// Only cache presets that have been opened. Never evict them when a different card is picked.
-const pendingPresets=new Map()
-function presetBlob(card){
-  if(!pendingPresets.has(card.path)){
-    const task=loadPreset(card).finally(()=>pendingPresets.delete(card.path))
-    pendingPresets.set(card.path,task)
-  }
-  return pendingPresets.get(card.path)
-}
-async function loadPreset(card){
-  const cache=await caches.open('283-gameo-presets-v1')
-  const cached=await cache.match(card.url)
-  if(cached)return cached.blob()
-  try{
-    const blob=await imageFile(card.url,AbortSignal.timeout(9000))
-    const img=await createImageBitmap(blob)
-    const hd=img.width>=1920&&img.height>=1080
-    img.close()
-    if(!hd)throw Error()
-    await cache.put(card.url,new Response(blob,{headers:{'Content-Type':blob.type}})).catch(()=>{})
-    return blob
-  }catch{
-    // Use the same card temporarily, and retry GameΩ next time.
-    return imageFile(host+card.path)
-  }
-}
+export const presetFile=path=>defaults.get(path)?.file
 export async function cardBlob(path,commit=false){
-  if(defaults.has(path))return presetBlob(defaults.get(path))
+  const file=presetFile(path)
+  if(file){
+    const response=await fetch(file)
+    if(!response.ok)throw Error('Missing preset')
+    return response.blob()
+  }
   if(!valid.test(path))throw Error()
   const cache=await caches.open(storeName)
   const cached=await cache.match(cacheURL(path))
@@ -170,6 +149,7 @@ export async function browseCards(p,state,onPick,back){
       const img=waiting.values().next().value;waiting.delete(img)
       if(!img.isConnected||img.src)continue
       const path=img.dataset.path
+      if(presetFile(path)){img.src=presetFile(path);continue}
       if(blobs.has(path)){img.src=blobs.get(path);continue}
       busy++
       art(path,true,controller.signal).then(b=>{
