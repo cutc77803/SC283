@@ -1,5 +1,6 @@
 """Compare SC283 release payloads. Firefox itself checks Mozilla's signature."""
 import hashlib
+import json
 import sys
 import zipfile
 from pathlib import Path
@@ -17,10 +18,21 @@ def check_payload(unsigned, candidate):
         different = (paths - metadata).symmetric_difference(original.namelist())
         if different:
             raise ValueError(f"Changed file list: {sorted(different)}")
+        identical = 0
         for info in original.infolist():
+            if info.filename == "manifest.json":
+                # AMO escapes non-ASCII strings and drops the final newline.
+                # Accept only the exact serialization of our original manifest.
+                raw = original.read(info.filename)
+                normalized = json.dumps(json.loads(raw), ensure_ascii=True, indent=2).encode()
+                if (raw != normalized and package.getinfo(info.filename).file_size == len(normalized)
+                        and package.read(info.filename) == normalized):
+                    print("Manifest verified after Mozilla JSON formatting")
+                    continue
             if package.getinfo(info.filename).file_size != info.file_size or package.read(info.filename) != original.read(info.filename):
                 raise ValueError(f"Changed file: {info.filename}")
-        print("Identical extension files:", len(original.namelist()))
+            identical += 1
+        print("Byte-identical extension files:", identical)
         print("Signature entries:", sorted(metadata))
         print("SHA-256:", hashlib.sha256(Path(candidate).read_bytes()).hexdigest())
 
