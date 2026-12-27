@@ -1,35 +1,35 @@
-283プロデューサー手帳 · SC283 2.8.3
-
+SC283 v2.8.3
 https://github.com/cutc77803/SC283/releases/tag/v2.8.3
-https://github.com/cutc77803/SC283/blob/v2.8.3/PRIVACY.md
-
-简体中文
-
-《偶像大师 闪耀色彩》非官方 Chrome / Edge 新标签页扩展。
-
-- 升级前请导出备份并另存自选壁纸。在原加载路径覆盖同名文件，保留自定义文件，重新加载扩展。
-- Firefox 桌面版 142 及以上版本请另用 Mozilla 签名的 XPI，在附加组件管理器选择从文件安装。
-- 安装　解压 ZIP，打开浏览器的扩展管理页，启用开发者模式，加载包含 manifest.json 的 SC283 文件夹。
-- 壁纸　在设置中选择偶像，按游戏筛选《闪耀色彩》或 Song for Prism 卡面。首次保存原图时，选中解压后的 SC283/Wallpapers 文件夹并授权。之后图片按偶像编号和卡面类型保存。
-- 日历与动态　按成员筛选出演日程、查看生日或添加个人活动。点击左侧头像阅读动态。
-- 主页　可切换搜索引擎，编辑书签，调整组件位置和颜色。在设置右上角切换语言。
-
-日本語
-
-『アイドルマスター シャイニーカラーズ』の非公式 Chrome / Edge 新規タブ拡張機能です。
-
-- Firefox 142 以降では、Mozilla 署名済みの XPI を別途使用してください。
-- 導入　ZIP を展開し、拡張機能の管理画面でデベロッパーモードを有効にします。manifest.json が入った SC283 フォルダーを読み込みます。
-- 壁紙　設定でアイドルを選び、シャニマスまたは Song for Prism のカードを探せます。初めて原画像を保存するときは、展開した SC283/Wallpapers を選択してアクセスを許可してください。画像はアイドル番号と種類別に保存されます。
-- カレンダーと投稿　出演予定をメンバー別に絞り込み、誕生日を確認したり自分の予定を追加したりできます。左側のアイコンから投稿を読めます。
-- ホーム　検索エンジン、ブックマーク、ウィジェットの配置や色を変更できます。言語は設定画面の右上で切り替えます。
 
 English
 
-An unofficial Chrome and Edge new tab extension for THE iDOLM@STER Shiny Colors.
+An unofficial new tab for THE IDOLM@STER SHINY COLORS. Choose a wallpaper, read cast posts, and track birthdays and live events.
 
-- For Firefox desktop 142+ use a separate Mozilla-signed XPI. Back up your data before upgrading.
-- Install　Extract the ZIP, enable Developer mode on the extensions page, and choose Load unpacked. Select the SC283 folder containing manifest.json.
-- Wallpapers　Choose an idol and filter by Shiny Colors or Song for Prism. The first time you save an original, select the extracted SC283/Wallpapers folder and grant access. Images are organized by idol number and card type.
-- Calendar and posts　Filter appearances by member, check birthdays, and add your own events. Select a portrait in the sidebar to read posts.
-- Home　Switch search engines, edit bookmarks, and adjust widget positions and colors. Choose a language in the upper right of Settings.
+- Chrome / Edge 120+ · Extract the ZIP. Open chrome://extensions or edge://extensions, enable Developer mode, click Load unpacked, and select the SC283 folder.
+- Firefox 142+ · Get a separate Mozilla-signed XPI. Open about:addons → ⚙ → Install Add-on From File and select the XPI.
+- Before updating · Go to Sync & data → Export backup. On Chrome or Edge, copy the new files into the original SC283 folder and reload the extension.
+
+New in v2.8.3 · Firefox support, recurring events, undo and redo, unread filters, and cross-browser backups. Calendars are now stored locally. Remote subscriptions have been removed.
+
+简体中文
+
+《偶像大师 闪耀色彩》非官方新标签页扩展。可以换壁纸、看声优动态、查生日和演出日程。
+
+- Chrome / Edge 120+ · 解压 ZIP。打开 chrome://extensions 或 edge://extensions，开启「开发者模式」，点击「加载已解压的扩展程序」，选择 SC283 文件夹。
+- Firefox 142+ · 需要另行获取 Mozilla 签名的 XPI。打开 about:addons，点击齿轮 →「从文件安装附加组件」，选择 XPI。
+- 升级前 · 在「同步与数据」中点击「导出备份」。Chrome / Edge 用户将新版文件覆盖到原来的 SC283 文件夹，再重新加载扩展。
+
+v2.8.3 更新 · 新增 Firefox 支持、重复日程、撤销与重做、未读筛选和跨浏览器备份。日历改为本地保存，移除远程订阅。
+
+日本語
+
+「283プロデューサー手帳」はシャニマスの非公式拡張機能です。新しいタブで壁紙を選び、声優の投稿、誕生日、出演予定を確認できます。
+
+- Chrome / Edge 120 以降 · ZIP を展開します。chrome://extensions または edge://extensions でデベロッパーモードを有効にし、「パッケージ化されていない拡張機能を読み込む」から SC283 フォルダーを選びます。
+- Firefox 142 以降 · Mozilla 署名済みの XPI を別途用意します。about:addons の歯車 →「ファイルからアドオンをインストール」から XPI を選びます。
+- 更新前 · 「同期とデータ」で「バックアップを保存」を選びます。Chrome / Edge では元の SC283 フォルダーに新版を上書きし、拡張機能を再読み込みします。
+
+v2.8.3 の変更点 · Firefox に対応。予定の繰り返し設定、編集の取り消しとやり直し、未読の絞り込み、ブラウザー間のデータ移行ができます。カレンダーは端末内に保存し、外部購読は終了しました。
+
+Privacy · 隐私说明 · プライバシー
+https://github.com/cutc77803/SC283/blob/main/PRIVACY.md
