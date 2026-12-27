@@ -1,0 +1,6 @@
+# Keep packaged files byte-identical when Git for Windows enables autocrlf.
+SC283/** text=auto eol=lf
+firefox/** text=auto eol=lf
+firefox/sc283.svg -text
+tools/*.py text eol=lf
+PRIVACY.md text eol=lf
