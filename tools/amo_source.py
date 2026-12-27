@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
-VERSION = json.loads((ROOT / "SC283/manifest.json").read_bytes())["version"]
+VERSION = json.loads((ROOT / "firefox/build.json").read_bytes())["version"]
 NAME = f"SC283-v{VERSION}-Firefox"
 PACKAGE = DIST / f"{NAME}-unsigned.xpi"
 LIB = ROOT / "node_modules/dompurify"
@@ -24,8 +24,8 @@ for name in ("LICENSE", "dist/purify.js"):
     target = root / "node_modules/dompurify" / name
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(root / "third_party/dompurify" / name, target)
-for script in ("tools/vendor.py", "tools/build.py"):
-    subprocess.run([sys.executable, script], cwd=root, check=True)
+subprocess.run([sys.executable, "tools/vendor.py"], cwd=root, check=True)
+subprocess.run([sys.executable, "tools/build.py", "--firefox-only"], cwd=root, check=True)
 """
 
 
@@ -46,13 +46,15 @@ Compare `dist/Firefox-v{VERSION}/` against the unpacked XPI, excluding the
 Mozilla signatures in META-INF. The unsigned archive is
 `dist/{PACKAGE.name}`. Compression may vary with zlib.
 The original unsigned SHA-256 is `{hashlib.sha256(PACKAGE.read_bytes()).hexdigest()}`.
-The shared builder also creates ZIPs for other purposes. Ignore those ZIPs.
 
 ## Build inputs
 
 SC283 contains the readable JS modules, HTML, styles, localizations, data and
 images. tools/build.py adapts the manifest, adds the Firefox stylesheet link
 and applies the firefox/ overlay including the replacement for folders.js.
+firefox/build.json supplies the Firefox version and localized descriptions.
+Both Home and New Tab point to the bundled newtab.html. Firefox controls
+the homepage change and retains the user's session restore preferences.
 No extension scripts are minified or obfuscated.
 
 The third_party/dompurify directory contains the unminified dist/purify.js,
@@ -63,8 +65,9 @@ reject an invalid DOMParser result instead of using an innerHTML fallback.
 
 ## Testing
 
-Open a new tab, select a language or skip the introduction, and use the
-calendar or add a bookmark. No login is required. The English summary in
+Open a new tab, select a language or skip the introduction, and add a
+bookmark. With normal homepage startup, restart Firefox to see the same
+page and bookmark. No login is required. The English summary in
 PRIVACY.md describes network requests. Firefox handles search and downloads.
 """.encode()
     yield "rebuild.py", REBUILD.encode()

@@ -1,4 +1,4 @@
-"""Isolated headless Firefox. --signed tests a real startup after choosing SC283 as Home."""
+"""Isolated Firefox. --home tests Home, --signed also tests startup, --upgrade starts with signed 2.8.3."""
 import json, re, os, socket, subprocess, time, tempfile, base64, sys, uuid
 from pathlib import Path
 sys.stdout.reconfigure(encoding='utf8')
@@ -8,8 +8,12 @@ work.mkdir(exist_ok=True)
 binary=os.environ.get('FIREFOX_BIN',r'C:\Program Files\Mozilla Firefox\firefox.exe')
 extension_id='sc283-newtab@sc283.local'
 uid=str(uuid.uuid4())
-version=json.loads((root/'SC283/manifest.json').read_text('utf8'))['version']
+version=json.loads((root/'firefox/build.json').read_text('utf8'))['version']
 signed='--signed' in sys.argv[1:]
+upgrade='--upgrade' in sys.argv[1:]
+previous=root/'dist'/'SC283-v2.8.3-Firefox-signed.xpi'
+if upgrade and not previous.is_file():
+    raise SystemExit(f'Missing {previous.name}. Download the previous release before testing upgrades.')
 unsigned=root/'dist'/('SC283-v'+version+'-Firefox-unsigned.xpi')
 xpi=unsigned.with_name(unsigned.name.replace('-unsigned.xpi','-signed.xpi')) if signed else unsigned
 if signed:
@@ -25,22 +29,16 @@ with socket.socket() as tmp:
 temporary=tempfile.TemporaryDirectory(dir=work,prefix='test-ff-',ignore_cleanup_errors=True)
 profile=Path(temporary.name)
 prefs={'marionette.port':port,'extensions.webextensions.uuids':json.dumps({extension_id:uid}),
-    'browser.shell.checkDefaultBrowser':False,'browser.startup.page':0,
+    'browser.shell.checkDefaultBrowser':False,'browser.startup.homepage_override.mstone':'ignore',
     'browser.newtabpage.activity-stream.feeds.telemetry':False,
-    'browser.startup.homepage':'about:blank','datareporting.policy.dataSubmissionEnabled':False,
+    'datareporting.policy.dataSubmissionEnabled':False,
     'network.proxy.type':1,'network.proxy.http':'127.0.0.1','network.proxy.http_port':1,
     'network.proxy.ssl':'127.0.0.1','network.proxy.ssl_port':1,
     'intl.locale.requested':'zh-CN','browser.download.folderList':2,'browser.download.dir':str(profile)}
 live=os.environ.get('SC283_FF_LIVE')=='1'
 inspect_schedule=os.environ.get('SC283_CAL_LIVE')=='1'
 cover=os.environ.get('SC283_TEST_COVER')=='1'
-if signed:
-    # Use the normal home-page startup mode. Firefox's preferences UI will
-    # save the chosen URL. Do not force a blank home page on restart.
-    prefs.pop('browser.startup.homepage')
-    prefs['browser.startup.page']=1
-    prefs['browser.startup.homepage_override.mstone']='ignore'
-else:
+if not signed:
     if inspect_schedule:prefs['network.proxy.no_proxies_on']='fes.priconne-redive.jp,fes2027.g.kuroco.app,ch.nicovideo.jp'
     elif live:prefs['network.proxy.no_proxies_on']='api.fxtwitter.com,search.yahoo.co.jp'
     elif cover:prefs['network.proxy.no_proxies_on']='pbs.twimg.com'
@@ -137,10 +135,17 @@ try:
     def shot(name):
         data=call('WebDriver:TakeScreenshot',full=False)['value']
         (work/(name+'.png')).write_bytes(base64.b64decode(data))
+    def browser_command(code):
+        # Test browser UI only in the disposable profile created above.
+        call('Marionette:SetContext',value='chrome')
+        try:
+            return script(code)
+        finally:
+            call('Marionette:SetContext',value='content')
     launch()
-    installed=call('Addon:Install',path=str(xpi),temporary=not signed)['value']
+    installed=call('Addon:Install',path=str(previous if upgrade else xpi),temporary=not (signed or upgrade))['value']
     assert installed==extension_id,installed
-    print('Permanent install' if signed else 'Temporary install',installed,version)
+    print('Permanent install' if signed or upgrade else 'Temporary install',installed,'2.8.3' if upgrade else version)
     call('WebDriver:SetWindowRect',width=1350,height=940)
     base='moz-extension://'+uid+'/newtab.html'
     def open_extension(fragment=''):
@@ -150,8 +155,8 @@ try:
     click('#skip')
     wait('!document.querySelector("#modal").open')
     assert script('return typeof browser')=='object'
-    assert script('return browser.runtime.getManifest().version')==version
-    if signed:
+    assert script('return browser.runtime.getManifest().version')==('2.8.3' if upgrade else version)
+    if signed or upgrade or '--home' in sys.argv[1:]:
         def open_new_tab():
             before=set(call('WebDriver:GetWindowHandles'))
             promise('browser.tabs.create({}).then(tab=>tab.id)')
@@ -165,14 +170,45 @@ try:
             assert script('return location.href')==base
             return new_tab
 
-        # Keep the tab opened by Firefox's new-tab override, not the one
-        # navigated directly by the onboarding test.
         click('#addPin')
         fill('#pinForm [name=url]','https://example.org/restart')
         fill('#pinForm [name=pinTitle]','Restart check')
         click('#pinForm .primary')
         pin="""document.querySelector('#links a[href="https://example.org/restart"] b')?.textContent==="Restart check" """
         wait(pin)
+        if upgrade:
+            call('WebDriver:Navigate',url='about:blank')
+            updated=call('Addon:Install',path=str(xpi),temporary=not signed)['value']
+            assert updated==extension_id,updated
+            print('Updated in place to',version)
+            open_extension()
+            wait(pin,12)
+            assert script('return browser.runtime.getManifest().version')==version
+            assert not script('return document.querySelector("#modal").open')
+            print('PASS: saved bookmark and onboarding survived upgrade')
+        home="return Services.prefs.getStringPref('browser.startup.homepage')"
+        assert browser_command(home)==base
+        if not signed:
+            call('WebDriver:Navigate',url='about:blank')
+            browser_command('window.BrowserCommands.home()')
+            wait(pin,12)
+            assert script('return location.href')==base
+            print('PASS: Home opened SC283 without editing Firefox settings')
+            original,=call('WebDriver:GetWindowHandles')
+            browser_command('window.OpenBrowserWindow()')
+            for _ in range(100):
+                windows=set(call('WebDriver:GetWindowHandles'))-{original}
+                if windows:break
+                time.sleep(.1)
+            window,=windows
+            call('WebDriver:SwitchToWindow',handle=window)
+            wait(pin,12)
+            assert script('return location.href')==base
+            print('PASS: a new Firefox window opened SC283')
+            open_new_tab()
+            wait(pin)
+            print('PASS: new tabs still open SC283')
+            sys.exit(0)
         original,=call('WebDriver:GetWindowHandles')
         sc283_tab=open_new_tab()
         wait(pin)
@@ -180,16 +216,8 @@ try:
         call('WebDriver:CloseWindow')
         call('WebDriver:SwitchToWindow',handle=sc283_tab)
 
-        # Exercise the documented "Use Current Pages" action in this disposable
-        # profile. Check the selected page is persisted by Firefox itself.
-        open_new_tab()
-        call('WebDriver:Navigate',url='about:preferences#customHomepage')
-        button='#customHomepageReplaceWithCurrentPagesButton'
-        wait(f'document.querySelector("{button}")?.getBoundingClientRect().height',10)
-        click(button)
-        wait("""[...document.querySelectorAll('#customHomepageBoxGroup moz-box-item')].some(e=>e.label?.includes('283'))""")
-        call('WebDriver:CloseWindow')
-        call('WebDriver:SwitchToWindow',handle=sc283_tab)
+        # Close on a different page so session restore cannot mask a broken homepage.
+        call('WebDriver:Navigate',url='about:blank')
         quit_browser()
         records=json.loads((profile/'extensions.json').read_bytes())['addons']
         entry,=[e for e in records if e['id']==extension_id]
@@ -205,7 +233,7 @@ try:
         wait('document.querySelector("#mix")',12)
         assert script('return location.href')==base
         wait(pin,12)
-        print('PASS: first tab is SC283 after choosing Use Current Pages and restarting Firefox')
+        print('PASS: first tab is SC283 after restart without editing homepage settings')
         open_new_tab()
         assert script('return browser.runtime.id')==extension_id
         assert script('return browser.runtime.getManifest().version')==version
