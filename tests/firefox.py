@@ -1,4 +1,4 @@
-"""Isolated headless Firefox. --signed checks a permanent install across a restart."""
+"""Isolated headless Firefox. --signed tests a real startup after choosing SC283 as Home."""
 import json, re, os, socket, subprocess, time, tempfile, base64, sys, uuid
 from pathlib import Path
 sys.stdout.reconfigure(encoding='utf8')
@@ -34,7 +34,13 @@ prefs={'marionette.port':port,'extensions.webextensions.uuids':json.dumps({exten
 live=os.environ.get('SC283_FF_LIVE')=='1'
 inspect_schedule=os.environ.get('SC283_CAL_LIVE')=='1'
 cover=os.environ.get('SC283_TEST_COVER')=='1'
-if not signed:
+if signed:
+    # Use the normal home-page startup mode. Firefox's preferences UI will
+    # save the chosen URL. Do not force a blank home page on restart.
+    prefs.pop('browser.startup.homepage')
+    prefs['browser.startup.page']=1
+    prefs['browser.startup.homepage_override.mstone']='ignore'
+else:
     if inspect_schedule:prefs['network.proxy.no_proxies_on']='fes.priconne-redive.jp,fes2027.g.kuroco.app,ch.nicovideo.jp'
     elif live:prefs['network.proxy.no_proxies_on']='api.fxtwitter.com,search.yahoo.co.jp'
     elif cover:prefs['network.proxy.no_proxies_on']='pbs.twimg.com'
@@ -42,9 +48,11 @@ if not signed:
 log=(work/('firefox-signed.log' if signed else 'firefox-live.log' if live else 'firefox-ui.log')).open('wb')
 # Marionette requires explicit permission to navigate to moz-extension: pages.
 proc=None
-def launch():
+def launch(*,normal_startup=False):
     global proc, sock, f, serial
-    proc=subprocess.Popen([binary,'-no-remote','-profile',str(profile),'-headless','--allow-system-access','-marionette','about:blank'],env=dict(os.environ,MOZ_REMOTE_ALLOW_SYSTEM_ACCESS="1"),stdout=log,stderr=log)
+    command=[binary,'-no-remote','-profile',str(profile),'-headless','--allow-system-access','-marionette']
+    if not normal_startup:command.append('about:blank')
+    proc=subprocess.Popen(command,env=dict(os.environ,MOZ_REMOTE_ALLOW_SYSTEM_ACCESS="1"),stdout=log,stderr=log)
     for _ in range(80):
         try:
             sock=socket.create_connection(('127.0.0.1',port),timeout=1)
@@ -144,13 +152,44 @@ try:
     assert script('return typeof browser')=='object'
     assert script('return browser.runtime.getManifest().version')==version
     if signed:
-        # Write a visible bookmark, then close the actual Firefox process.
+        def open_new_tab():
+            before=set(call('WebDriver:GetWindowHandles'))
+            promise('browser.tabs.create({}).then(tab=>tab.id)')
+            for _ in range(50):
+                opened=set(call('WebDriver:GetWindowHandles'))-before
+                if opened:break
+                time.sleep(.1)
+            new_tab,=opened
+            call('WebDriver:SwitchToWindow',handle=new_tab)
+            wait('document.querySelector("#mix")',12)
+            assert script('return location.href')==base
+            return new_tab
+
+        # Keep the tab opened by Firefox's new-tab override, not the one
+        # navigated directly by the onboarding test.
         click('#addPin')
         fill('#pinForm [name=url]','https://example.org/restart')
         fill('#pinForm [name=pinTitle]','Restart check')
         click('#pinForm .primary')
         pin="""document.querySelector('#links a[href="https://example.org/restart"] b')?.textContent==="Restart check" """
         wait(pin)
+        original,=call('WebDriver:GetWindowHandles')
+        sc283_tab=open_new_tab()
+        wait(pin)
+        call('WebDriver:SwitchToWindow',handle=original)
+        call('WebDriver:CloseWindow')
+        call('WebDriver:SwitchToWindow',handle=sc283_tab)
+
+        # Exercise the documented "Use Current Pages" action in this disposable
+        # profile. Check the selected page is persisted by Firefox itself.
+        open_new_tab()
+        call('WebDriver:Navigate',url='about:preferences#customHomepage')
+        button='#customHomepageReplaceWithCurrentPagesButton'
+        wait(f'document.querySelector("{button}")?.getBoundingClientRect().height',10)
+        click(button)
+        wait("""[...document.querySelectorAll('#customHomepageBoxGroup moz-box-item')].some(e=>e.label?.includes('283'))""")
+        call('WebDriver:CloseWindow')
+        call('WebDriver:SwitchToWindow',handle=sc283_tab)
         quit_browser()
         records=json.loads((profile/'extensions.json').read_bytes())['addons']
         entry,=[e for e in records if e['id']==extension_id]
@@ -160,19 +199,14 @@ try:
         # From now on Firefox uses its own persisted extension UUID and registration.
         prefs.pop('extensions.webextensions.uuids')
         (profile/'user.js').write_text(''.join('user_pref('+json.dumps(k)+', '+json.dumps(v)+');\n' for k,v in prefs.items()),'utf8')
-        launch()
-        open_extension()
-        wait(pin,12)
-        handles=set(call('WebDriver:GetWindowHandles'))
-        promise('browser.tabs.create({}).then(tab=>tab.id)')
-        for _ in range(50):
-            opened=set(call('WebDriver:GetWindowHandles'))-handles
-            if opened:break
-            time.sleep(.1)
-        new_tab,=opened
-        call('WebDriver:SwitchToWindow',handle=new_tab)
+        # No command-line URL and no WebDriver navigation on this launch.
+        launch(normal_startup=True)
+        assert len(call('WebDriver:GetWindowHandles'))==1
         wait('document.querySelector("#mix")',12)
         assert script('return location.href')==base
+        wait(pin,12)
+        print('PASS: first tab is SC283 after choosing Use Current Pages and restarting Firefox')
+        open_new_tab()
         assert script('return browser.runtime.id')==extension_id
         assert script('return browser.runtime.getManifest().version')==version
         wait(pin)
