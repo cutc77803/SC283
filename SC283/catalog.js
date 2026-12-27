@@ -56,8 +56,13 @@ export function alternatives(path,title,date){
   let t=title.replace(/[/:#]/g,'').replace(/[‘’]/g,"'").replace(/…/g,'...')
   if(t==='ALC.甜%')t='ALC.甜'
   const space=sf&&['手と声あわせて','今日のおやつ','1st heart','舞台袖','放課後チョーク','M♡GU M♡GU','ヘルプ・ユー','幸せな傘の中','さん・こ・いち'].includes(t)?' ':''
-  const base='https://gameo.jp/img/'+(sf?'imassc_prism/illust/':'imassc/card/')+encodeURIComponent('【'+t+'】'+space+idol+(fes?'2':''))+'.'
-  return (date>'2024/10/08'?['webp','jpg']:['jpg','webp']).map(ext=>base+ext)
+  // Older GameΩ files often retain the Japanese ellipsis. Newer uploads
+  // sometimes use three periods, ASCII quotes, or no punctuation.
+  const root='https://gameo.jp/img/'+(sf?'imassc_prism/illust/':'imassc/card/')
+  const stems=new Set([title,t,title.replace(/[/:#]/g,'')])
+  const exts=date>'2024/10/08'?['webp','jpg']:['jpg','webp']
+  const names=[...stems].map(s=>encodeURIComponent('【'+s+'】'+space+idol+(fes?'2':'')))
+  return exts.flatMap(ext=>names.map(name=>root+name+'.'+ext))
 }
 const wiki='https://shinycolors.wiki/'
 const options=()=>({credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)})

@@ -1,30 +1,123 @@
-# 283プロデューサー手帳 · SC283
+# 283プロデューサー手帳 · SC283 2.8.3
 
-[下载 ZIP · ダウンロード · Download](https://github.com/cutc77803/SC283/releases/download/v2.8.2/SC283-v2.8.2.zip)
+[Chrome / Edge ZIP](https://github.com/cutc77803/SC283/releases/download/v2.8.3/SC283-v2.8.3.zip) · [v2.8.3 发布页](https://github.com/cutc77803/SC283/releases/tag/v2.8.3) · [隐私说明](PRIVACY.md)
 
-## 简体中文
+《偶像大师 闪耀色彩》非官方桌面新标签页扩展，支持中文、日文和英语。2.8.3 延续 GitHub 的 2.8.2 版本序列，新增 Firefox 桌面版适配、重复日程、撤销与重做、动态未读筛选和跨浏览器备份。日历默认在本机维护。
 
-《偶像大师 闪耀色彩》非官方 Chrome / Edge 新标签页扩展。
+## 安装与升级
 
-- **安装**　解压 ZIP，打开浏览器的扩展管理页，启用开发者模式，加载包含 `manifest.json` 的 `SC283` 文件夹。
-- **壁纸**　在设置中选择偶像，按游戏筛选《闪耀色彩》或 Song for Prism 卡面。首次保存原图时，选中解压后的 `SC283/Wallpapers` 文件夹并授权。之后图片按偶像编号和卡面类型保存。
-- **日历与动态**　按成员筛选出演日程、查看生日或添加个人活动。点击左侧头像阅读动态。
-- **主页**　可切换搜索引擎，编辑书签，调整组件位置和颜色。在设置右上角切换语言。
+- Chrome、Edge 等 Chromium 浏览器要求 120 或更高版本。解压普通 ZIP，在扩展管理页打开开发者模式，选择“加载已解压的扩展程序”，指定含 manifest.json 的 SC283 文件夹。
+- 从已解压的旧版升级前，备份原来的文件夹和自行保存的壁纸。关闭旧新标签页，将新版 SC283 内文件合并覆盖到原路径，在扩展管理页重新加载。不要卸载旧扩展。路径改变可能产生新的扩展 ID，已有配置不会自动迁移。保留原始安装包，避免回退后用旧版解释新版逐帖已读记录。
+- Firefox 桌面版要求 142 或更高版本。取得 Mozilla 签名的 XPI 后，在 `about:addons` 点击齿轮，选择「从文件安装附加组件」，选取签名文件并确认新标签页设置。Firefox 版由作者自行分发，更新时请手动安装同一扩展的新版本。
+- 开发测试可执行 `python tools/build.py`，然后在 `about:debugging#/runtime/this-firefox` 临时载入 `dist/SC283-v2.8.3-Firefox-unsigned.xpi`。临时加载在重启后结束。先导出备份再切换到签名版。详见 [Mozilla 临时安装](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/) 和 [签名与分发](https://extensionworkshop.com/documentation/publish/signing-and-distribution-overview/)。
+
+### 从 Chrome 迁移到 Firefox
+
+1. 在原浏览器的「主页设置 → 同步与数据」选择「导出备份」。若旧版没有显示偏好字段，目标浏览器会保留现有设置。使用 2.8.3 重新导出可一并迁移显示偏好。
+2. 在 Firefox 打开同一设置页。默认勾选「导入时一并恢复主页模式、组件显隐、提醒和日历显示偏好」。取消勾选可保留目标浏览器的这部分设置。点击「导入备份」，选择 JSON，核对日程冲突并确认。
+3. 检查一条书签、一个重复日程及其提醒，再决定是否保留原来的安装。两个浏览器此后分别保存修改。跨浏览器迁移不会自动同步。只想转移日程时，使用「导入本地日历」。
+
+## 我想看哪些内容
+
+1. 在“我的担当”选择主担当，按“仅主担当”可快速缩小关注范围。选择“制作人模式”显示头像栏。日常模式隐藏头像栏，点击右上角的圆形按钮可切换极简模式。在“设置 → 主页组件”或初次引导中开启极简模式，可选时间和搜索、仅时钟、仅壁纸或逐项勾选 12 个组件。“仅壁纸”也保留右上角的退出按钮。切换模式不占用系统快捷键。
+2. 在“主页设置 → 侧栏”分别点选官方和 28 位成员的头像与红点。两列都能全选、仅选当前关注的声优或清空。列表按钮保留全部已关注声优的内容，红色数字只统计已显示头像且开启红点的未读关注账号。隐藏或静音不改变关注、已读和日历提醒。再次点击当前头像或已打开的列表按钮即可收起动态，点其他头像直接切换。
+3. 在动态里按未读、投稿、回复、转帖、引用或媒体筛选。搜索只查本地缓存，可输入声优、偶像、组合、账号、正文或引用里的关键词。默认显示近 7 天的动态，首屏最多 30 条。每个账号最多缓存 60 条近期动态，空间紧张时会缩减。
+4. 约一秒内保持可见的帖子才会自动标为已读。打开弹窗、切到后台、被筛选隐藏的内容不会因此消除未读。未读页保留本次阅读列表，重新选择“未读”即可重新筛选。“全部标为已读”会记住点击的时间。单人页只标记该账号，关注页标记当时关注的所有成员。后来补到的早期动态不再点亮红点。能确认新转帖时，即使原文很早仍可提醒。
+5. “回复原帖”显示上文，引用显示原文。转帖保留原作者和转发者。转发时刻未知时，优先参考账号时间线的先后顺序。卡片分别标出首次看到的时间和原帖时间。
+6. 点击“互动”查看对该帖的公开回复。切到“引用”才会额外查询引用。窗口合并本机已缓存的关联帖，不会将其他人的回复加入声优的动态。公开结果可能经过筛选或有所延迟。
+7. 点击照片可放大，支持方向键。视频无法播放时可跳回 X。点“加入日历”会打开草稿，需要自己核对日期与出演人并保存。转帖默认不将转发者列为出演人。
+8. 在单人面板点击右上角加号，粘贴帖子链接，可补查投稿、回复、引用或转帖。转帖请用带原作者账号的链接。需有该成员转帖的记录才能补入。较长的正文可以在列表内展开和收起。
+
+## 如何更新
+
+- 按账号从 FxTwitter 请求公开时间线，同时通过 Yahoo 实时搜索交叉查找。用公开账号编号、作者、原帖和转帖者信息交叉核实，尝试补全上文、全文、引用和视频。无需登录即可使用公开来源。
+- 在“同步与数据”可关闭自动更新，只在手动刷新、按链接补帖或查看互动时发起动态查询。图片和视频按显示及播放需要加载。已经发出的请求可能继续完成。日历查找和卡面索引另行管理。
+- 新标签页可见时约每 3 分钟分批检查，打开个人面板时约每分钟检查，后台按主担当、官方、关注和其他成员轮询。浏览器休眠、限流和网络状况会影响时间。多个标签页复用进行中的请求。
+- 刷新不会打开 X 网页或请求登录。只在点击主页、原帖等明确的外部链接时访问目标页面。
+- 刷新只查各账号的最新一页和近期补充来源。进入回复、转帖、引用或滚到列表底部都不会自行翻页。在单人页底部点击“加载更多”，每次最多增加 30 条，最多查询一页历史。分类筛选、去重或数据源返回不足会使实际条数减少。已加载的历史动态只在当前面板显示，关闭后释放。关注汇总、搜索和未读页只对本地列表分页。
+- 补充检查会查找原帖的公开转帖名单。候选来自 29 个账号的公开帖子、回复上文、引用原帖、唱片及节目等相关账号，也会轮流检查成员经常引用的其他账号。名单和来源均有范围限制。没有确认转帖关系时不会把原帖归给该成员。
+- 补充检查在首次及手动刷新时最多挑选 32 个近期候选，常规轮询每次最多 12 个，复用近期结果并分批继续检查。来源失败时保留已知内容。不保证与登录 X 完全同步，也无法可靠识别取消转帖。
+- 搜索索引、受限内容、已删除推文和服务变更都会影响结果。旧缓存不是实时状态，不代表原帖仍公开。浏览原帖可核对最新状态。
+
+## 出演日历
+
+### 从一个日期开始
+
+1. 点日期，再点当天列表的「＋」或顶部「添加日程」。也可以打开任一日程，选择「编辑日程」或「复制」。复制会建立独立的日程。历史变更里已撤下的快照只供查阅。
+2. 填写名称、日期和时间。内置活动、生日、公开来源和自建日程用同一套操作。可以改成全天、留空待定、添加出演人、地点、链接和备注。编辑时按日本时间填写。周一 27:00 表示周二凌晨 3 时。
+3. 选择「重复」。可选不重复、每天、每周、每月或每年。每周可以勾选多个星期几，间隔设为 2 即为隔周。每月和每年沿用开始日期。没有对应日期的月份或年份会跳过。保存前可预览日期和可能的时间冲突。
+4. 新设重复默认「不设结束」，可以直接翻到几个月后查看。「每月自动续排」仍可选，通常显示到下月末。旧日程保留原有规则、截止日期和次数。在「管理日程 → 重复日程 → 续排」可选「不设结束」、自动续排或单次续排。下月没有对应日期时可续排至下次，例如 1 月 31 日之后直接排到 3 月 31 日。
+5. 在详情中标记「计划参加」，再点日历上方的「计划参加」查看自己的安排。重复日程可以只标记当天，也可编辑系列勾选参加。需要提醒时，请在编辑页单独选择提前 5、10、15、30、60 分钟或一天。提醒仅在打开的非极简新标签页显示。重叠的提醒按开始时间排列，点击标题可看详情。关闭一项只会在同一浏览器配置的各标签页关闭该场提醒，不会取消日程。提醒在开场一分钟后过期。
+
+### 查看时间冲突
+
+在编辑页点击底部的「时间重叠」，展开每条相关日程的首次重叠日期和双方的日本时间。编辑中的时间在前，已有日程在后。可调整日期或时间，也可按原计划保存。不同系列即使同名也会分别检查。检查按本机的已有资料和重复规则进行，无需联网。仅有开始时间的场次按一分钟检查，全天和时间待定的日程不参与。首尾刚好相接不会提示。自动续排和外部日程按当前排出的日期检查。
+
+### 修改或删除重复日程
+
+| 目的 | 操作 |
+| --- | --- |
+| 只改这次的时间、嘉宾或地点 | 编辑日程 → 仅此次 |
+| 从某天改到另一时间或改成单次 | 编辑日程 → 此次及以后 → 选择新时间或不重复 |
+| 跳过一次 | 删除 → 仅此次 |
+| 今天照常，从下次起停止 | 删除 → 删除此日期之后 |
+| 当天一起取消 | 删除 → 此次及以后 |
+| 在起止日之间暂停 | 删除 → 暂停一段时间。结束日期计入暂停，之后按原规则继续 |
+| 移除整个系列，包含过去的日期 | 删除 → 整个系列 |
+| 刚刚点错了 | 管理日程 → 撤销，撤销过多时点重做 |
+
+- 「管理日程」可跨月搜索。用「单次调整」恢复改动或跳过的一次，用「修改与恢复」恢复隐藏、暂停、已修改的原始记录。「撤销」和「重做」每次移动一步，旁边的数字是可用步数。关闭页面后仍然保留。拆分、删除整个系列或一次导入的日程都只占一步。撤销后保存新修改会清空重做。最多保留 30 步，较大的记录会提前淘汰旧步骤。
+- 单次改期后，「删除此日期之后」与「此次及以后」的删除范围按改期后的日本放送日判断，凌晨 25:00 仍归前一天。整组只改名称、地点或结束条件时，保留各段的时间。两条独立建立的同名日程互不影响。以前逐条添加的日程可以从最后一条开始设重复。重复次数按原始规则计算，跳过一次不会额外补一次。
+- 日程来自外部资料时，单独调整的字段优先保留。更改重复规律会提示确认，随后在所选范围改用本地规则。原来资料中的更早日期保留，刚完成时可一起撤销。恢复被替代的原日程时，会先列出相关本地日程供确认，避免重复。只想看已确认的时间，可在「管理日程」对有推算日期的条目选择「只看已公布」。
+
+### 查找与迁移
+
+- 点击月历上方的头像切换出演人，右键可单独查看一人。月历和列表都可按出演人和关键词筛选。选择「重复日程」可查看各类系列，「自建」只看个人建立的记录。一个日期放不下全部日程时优先显示计划参加的项目。点击日期看当天完整列表。
+- 默认手动维护。可在「日历设置」关闭「显示推算日程」。手动「联网复查全员」或自行开启「自动查找公开活动」才会查询公开资料，范围包括官方和 28 位声优，不受头像筛选影响。查看「变更历史」可核对日期、出演人、链接、改期和取消。公开资料可能缺漏。动态和卡面有各自的更新设置。
+- 在「日历设置 → 导出本地日历」保存 JSON，包含参加标记、系列、单次调整、暂停、结束位置、提醒和本地修改。导入时会跳过相同项。遇到差异可逐项核对本机和备份版本。预装资料、公开查询缓存和旧订阅副本不在备份内，长期保留某条原始资料时可先复制为自建日程。
+- 「导出 12 个月」从当前月份开始，按视图和出演人选择生成 ICS。逐次导出已有日期，保留调整和提醒。推算日期有标记。保存完整的重复规则请使用 JSON。
+
+升级前已有的特殊月规则会继续运行。编辑这些旧日程时可选「保留原规则」，或改用基础周期。日历不显示活动分类。原有 X 话题标签仍可用于打开相关讨论。
+
+## 个人数据和壁纸
+
+在日历设置中导入日历，或在「同步与数据」恢复完整备份。两种入口使用相同的日程核对方式。
+
+| 选择 | 效果 |
+| --- | --- |
+| 保留本机 | 默认选项。保留当前版本，不导入这组冲突记录 |
+| 使用备份 | 用备份里的日程替换对应本机版本，关联时段一起处理。确认前请核对日期 |
+| 补入缺少的日期 | 对可合并的系列保留本机已覆盖的时段，补入其余日期。同一规则下可补入本机缺少的单次调整，已有跳过和修改优先 |
+| 另存副本 | 将备份中的自建日程复制为独立记录，之后可以分别编辑或删除 |
+
+导入日程后可以整批撤销。完整备份中的书签、担当和偏好设置不随日程撤销。核对期间若其他页面更改了日历或本次要替换的偏好，须重新选取文件。
+
+导入完整备份会在确认后替换主担当、关注列表和文件中的侧栏、极简组件选择。书签按网址合并，同网址保留目标浏览器已有的标题和图标。日程按核对结果导入。可选恢复的 9 项为极简模式、日常模式、普通组件显隐、节日提醒、变更提醒范围、时区显示方式、日历筛选视图、推算日程及待核实日程开关。旧备份缺少的偏好保留本机值。每条日程的提前提醒始终随日程保存。
+
+备份不含壁纸、书签自定义图标、组件坐标、动态、已读状态、联网开关、登录信息或授权。JSON 含私人信息，请妥善存放。两页同时添加书签会保留各自的新增项。编辑期间若同一书签被修改或位置有冲突，请先复制需要的草稿内容，再关闭并重新打开编辑框。
+
+Chrome / Edge 保存原图时使用选定的 Wallpapers 目录。Firefox 保存到下载目录的 SC283/Wallpapers 子目录。Firefox 搜索框通过 Firefox 默认搜索引擎搜索。Chromium 点击搜索图标切换引擎。Tab 保留键盘焦点导航。右键编辑书签，“更换图标”和“自动识别”使用相同样式。
+
+## 从源码构建
+
+使用 Python 3.10 及以上版本执行 `python tools/build.py`。Chrome / Edge 的 ZIP 和未签名的 Firefox XPI 会保存在 `dist`。Firefox 清单从 `SC283/manifest.json` 读取版本号，构建时应用 `firefox/` 中的适配文件。
+
+开发测试使用 Node.js 24。运行 `npm ci --ignore-scripts` 后可执行 `npm test` 和 `npm run lint:ff`。执行 `python tools/amo_source.py` 可生成供 Mozilla 审核的源码包并测试离线重建。签名 XPI 另存为 `dist/SC283-v2.8.3-Firefox-signed.xpi` 后，运行 `npm run test:firefox:signed` 可在独立配置中检查重启后的新标签页和书签。默认使用 Windows 上的 Firefox，其他安装位置可设置 `FIREFOX_BIN`。
 
 ## 日本語
 
-『アイドルマスター シャイニーカラーズ』の非公式 Chrome / Edge 新規タブ拡張機能です。
+ライブ、誕生日、配信、自分で作った予定は同じ画面で編集できます。日付を選び、繰り返しと終了条件を設定します。新しい予定は繰り返しなし、毎日、毎週、毎月、毎年から選べます。今回のみ、今回以降、選択日を残して次回から、指定期間、シリーズ全体の削除に対応します。参加予定とリマインダーは個別に設定できます。予定は端末内に保存され、JSON で移行できます。公開情報の自動検索は初期設定でオフです。
 
-- **導入**　ZIP を展開し、拡張機能の管理画面でデベロッパーモードを有効にします。`manifest.json` が入った `SC283` フォルダーを読み込みます。
-- **壁紙**　設定でアイドルを選び、シャニマスまたは Song for Prism のカードを探せます。初めて原画像を保存するときは、展開した `SC283/Wallpapers` を選択してアクセスを許可してください。画像はアイドル番号と種類別に保存されます。
-- **カレンダーと投稿**　出演予定をメンバー別に絞り込み、誕生日を確認したり自分の予定を追加したりできます。左側のアイコンから投稿を読めます。
-- **ホーム**　検索エンジン、ブックマーク、ウィジェットの配置や色を変更できます。言語は設定画面の右上で切り替えます。
+非公式の新規タブ拡張機能です。Chrome / Edge は ZIP を展開し、拡張機能管理画面で SC283 を読み込みます。Firefox デスクトップ版 142 以降では、`about:debugging#/runtime/this-firefox` から未署名の XPI を一時的に読み込めます。再起動後は再度読み込みが必要です。通常のインストールには Mozilla の署名が必要です。移行時は表示設定の復元を選べます。自動更新の設定は移行先の値が維持されます。
+
+「サイドバー」で表示するアイコンと未読マークを個別に設定できます。カレンダーの同時視聴会は日ごとに出演者と配信先を確認できます。直近7日間を表示し、さらに見る場合はリスト下部のボタンを押します。一括既読より前の投稿には通知を付けません。アイコンから担当者の投稿、リストからフォロー中の投稿を確認できます。返信、リポスト、引用、メディアを絞り込めます。「反応」では公開返信と引用を取得します。投稿の更新に X のタブやログインは不要です。ミニマル表示の項目は個別に選べます。右上のボタンでいつでも戻れます。同期設定から自動更新を停止できます。開いているアイコンを再度押すと閉じます。検索結果には漏れがあります。バックアップには担当、フォロー、ブックマーク名と URL、個人予定が含まれます。
 
 ## English
 
-An unofficial Chrome and Edge new tab extension for THE iDOLM@STER Shiny Colors.
+This extension stores the calendar locally. Edit any active event, including a birthday, concert or public listing, to change its details or recurrence. New events can repeat daily, weekly, monthly, or yearly. Change one occurrence, this and following dates, or a series. To keep the selected date, delete only later dates. You can also pause for a date range. Going and reminders are independent. Rolling schedules extend through the end of next month. Export JSON for backup and ICS for individual occurrences. Checking public schedules requires a manual refresh or an opt-in.
 
-- **Install**　Extract the ZIP, enable Developer mode on the extensions page, and choose Load unpacked. Select the `SC283` folder containing `manifest.json`.
-- **Wallpapers**　Choose an idol and filter by Shiny Colors or Song for Prism. The first time you save an original, select the extracted `SC283/Wallpapers` folder and grant access. Images are organized by idol number and card type.
-- **Calendar and posts**　Filter appearances by member, check birthdays, and add your own events. Select a portrait in the sidebar to read posts.
-- **Home**　Switch search engines, edit bookmarks, and adjust widget positions and colors. Choose a language in the upper right of Settings.
+Choose avatars and unread dots independently under Sidebar. Click the active portrait again to close its feed. The calendar separates each watch party by day and lists the announced performers and viewing links.
+
+Load the extracted SC283 directory in developer mode on Chromium 120+. On Firefox desktop 142+, open `about:debugging#/runtime/this-firefox` and select Load Temporary Add-on to load the unsigned XPI. The temporary installation ends on restart. Regular installation requires Mozilla signing. Use Sync & data to transfer a backup. Display preferences are optional on import. Automatic update settings stay local to each browser.
+
+The reader starts with the past seven days. Load more adds at most 30 items. Mark all as read suppresses older posts that arrive later. Use the portrait rail to open one account or the list button for followed accounts. Filter by unread, originals, replies, reposts, quotes, and media. Thread shows indexed public replies and quotes. Refreshing posts does not open X or use a signed-in session. Choose individual widgets in minimal mode. Its top-right exit button stays visible. Turn off automatic post checks under Sync. Coverage is limited by public indexing and account visibility. Local backup covers the main idol, follows, minimal mode selections, bookmark names and URLs, and personal events.

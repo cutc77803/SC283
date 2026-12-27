@@ -1,0 +1,6 @@
+[
+  {"id":"2125000000000000005","author":"WakanaMaruoka","time":1798264800000,"member":"MorinoRinze","text":"アーカイブもぜひチェックしてください！\n#シャニマス"},
+  {"id":"2125000000000000004","author":"WakanaMaruoka","member":"MorinoRinze","time":1798257200000,"text":"ありがとう！ また一緒にお話ししましょう✨","parentId":"2125000000000000001","parent":{"id":"2125000000000000001","author":"example","text":"今日のイベント、お疲れさまでした！","time":1798245600000}},
+  {"id":"2125000000000000003","author":"WakanaMaruoka","member":"MorinoRinze","time":1798253600000,"text":"お楽しみに！","quote":{"id":"2125000000000000002","author":"event_info","text":"詳細はこちら https://test.org/ <script>alert(1)</script>","time":1798242900000}},
+  {"id":"2125000000000000001","author":"project","repostBy":"WakanaMaruoka","member":"MorinoRinze","observedAt":1798247100000,"time":1798159200000,"text":"新しいお知らせです。"}
+]

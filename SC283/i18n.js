@@ -1,4 +1,8 @@
-const requested=typeof localStorage==='undefined'?'ja':localStorage.getItem('sc283Language')
+const autoLanguage=()=> {
+  const tag=(globalThis.chrome?.i18n?.getUILanguage?.()||globalThis.navigator?.language||'ja').toLowerCase()
+  return tag.startsWith('zh')?'zh':tag==='en-au'?'en-AU':tag.startsWith('en')?'en':'ja'
+}
+const requested=(typeof localStorage!=='undefined'&&localStorage.getItem('sc283Language'))||autoLanguage()
 export const region=['zh','ja','en','en-AU'].includes(requested)?requested:'ja'
 export const lang=region==='en-AU'?'en':region
 export const locale={zh:'zh-CN',ja:'ja-JP',en:'en-US','en-AU':'en-AU'}[region]
@@ -9,26 +13,405 @@ export function eventCount(n){
   return lang==='en'?n+(n===1?' event':' events'):n+' '+tr('场')
 }
 const strings={
- "参考图":["参考画像","Artwork"],
- "说明性名称，无独立卡牌记录":["説明用の名称・単独のカード情報なし","Descriptive label · no separate card record"],
- "实装日待核实":["実装日確認中","Release date unconfirmed"],
- "收录日期":["掲載日","Indexed"],
- "打开目录":["フォルダーを開く","Open folder"],
- "更改目录":["保存先を変更","Change folder"],
- "首次请选中插件的 Wallpapers 文件夹":["初回は拡張機能の Wallpapers フォルダーを選択してください","First select the extension’s Wallpapers folder"],
- "此浏览器不支持文件夹授权":["フォルダーへのアクセスに対応していません","This browser cannot grant folder access"],
- "请检查文件夹权限或重新选择目录":["フォルダーの権限を確認するか、保存先を選び直してください","Check folder access or choose a folder again"],
- "已保存原图":["原画像を保存しました","Original saved"],
- "保存原图":["原画像を保存","Save original"],
- "打开所在文件夹":["保存先を開く","Show in folder"],
- "下载文件夹":["ダウンロード","Downloads"],
- "未能保存原图":["原画像を保存できませんでした","Could not save the original image"],
- "批量同步声优动态":["声優の投稿を一括取得","Bulk cast feed sync"],
- "每 15 分钟明文发送公开账号列表，服务端可见你的出口 IP。关闭后改用 HTTPS 分批更新。":["15 分ごとに公開アカウント一覧を暗号化せずに送信します。接続元 IP はサーバーに伝わります。オフの場合は HTTPS で順次更新します。","Every 15 minutes the public account list is sent unencrypted. The server sees your public IP. Turn off to rotate accounts over HTTPS."],
- "关闭提醒":["通知を閉じる","Dismiss updates"],
- "嘉宾调整":["ゲスト変更","Guest changes"],
- "公告":["お知らせ","Announcement"],
- "凌晨 0–4 时归前一天 24–28 时，留空为待定": [
+ "当前排期": ["この期間","Current schedule"],
+ "同时移除其他 {n} 段排期": ["ほかの {n} 件の放送枠も削除します","Also remove {n} other time slots"],
+ "立即重试全部账号": [
+  "全員を再確認",
+  "Retry all accounts now"
+ ],
+ "已查询": [
+  "検索済み",
+  "Queried"
+ ],
+ "已停止": [
+  "停止",
+  "Stopped"
+ ],
+ "按链接补帖": [
+  "URL で取得",
+  "Get post by URL"
+ ],
+ "无法取得该帖，请检查链接和作者": [
+  "取得できません。URL と投稿者を確認してください",
+  "Could not fetch post. Check the URL and author."
+ ],
+ "该帖不在最近 35 条内": [
+  "最新35件の範囲外です",
+  "Outside the latest 35 posts"
+ ],
+ "请重新授权": [
+  "再許可してください",
+  "Grant access again"
+ ],
+ "未读到页面，请检查登录状态": [
+  "取得できません。ログインを確認してください",
+  "No posts read. Check sign-in."
+ ],
+ "仅主页": [
+  "ホームのみ",
+  "Posts tab only"
+ ],
+ "已读取": [
+  "取得済み",
+  "Loaded"
+ ],
+ "读取失败": [
+  "取得失敗",
+  "Read failed"
+ ],
+ "补回": [
+  "補完",
+  "Recovered"
+ ],
+ "已取得新动态": [
+  "新着を取得しました",
+  "New posts received"
+ ],
+ "部分来源未响应，暂未发现新动态": [
+  "一部の取得に失敗しました。新着は未確認です",
+  "Some sources unavailable. No new posts found."
+ ],
+ "公开来源暂无更新": [
+  "公開情報に新着はありません",
+  "No newer public posts found"
+ ],
+ "仅主担当": [
+  "メインのみ",
+  "Main only"
+ ],
+ "我的担当": [
+  "担当設定",
+  "My idols"
+ ],
+ "主担当": [
+  "メイン担当",
+  "Main idol"
+ ],
+ "暂不指定": [
+  "指定なし",
+  "None"
+ ],
+ "我的关注": [
+  "フォロー中",
+  "Following"
+ ],
+ "关注": [
+  "フォロー",
+  "Following"
+ ],
+ "变更提醒": [
+  "変更通知",
+  "Schedule changes"
+ ],
+ "全部成员": [
+  "全員",
+  "Everyone"
+ ],
+ "同时切换到主担当壁纸": [
+  "メイン担当の壁紙に変更する",
+  "Switch to my main idol’s wallpaper"
+ ],
+ "关注成员会置顶，并显示在合并动态和近期出演中。": [
+  "フォロー中のメンバーを先頭に表示し、まとめ読みと直近の出演に反映します。",
+  "Followed members appear first, in the combined feed and in upcoming events."
+ ],
+ "重新引导": [
+  "初期設定をやり直す",
+  "Run setup again"
+ ],
+ "保存": [
+  "保存",
+  "Save"
+ ],
+ "欢迎使用制作人手帐": [
+  "283プロデューサー手帳へようこそ",
+  "Welcome to your producer planner"
+ ],
+ "选择主页模式": [
+  "ホームの表示を選択",
+  "Choose a home layout"
+ ],
+ "在新标签页查看喜欢的偶像、声优动态和出演日程。": [
+  "新しいタブで担当アイドルや声優の投稿、出演予定をチェック。",
+  "See your favorite idols, cast updates and events in every new tab."
+ ],
+ "跳过": [
+  "スキップ",
+  "Skip"
+ ],
+ "上一步": [
+  "戻る",
+  "Back"
+ ],
+ "下一步": [
+  "次へ",
+  "Next"
+ ],
+ "极简模式": [
+  "シンプル",
+  "Minimal"
+ ],
+ "退出极简模式": [
+  "シンプル表示を終了",
+  "Exit minimal mode"
+ ],
+ "日常模式": [
+  "デイリー",
+  "Daily"
+ ],
+ "制作人模式": [
+  "プロデューサー",
+  "Producer"
+ ],
+ "时间和搜索": [
+  "時計と検索",
+  "Clock and search"
+ ],
+ "增加书签和近期出演": [
+  "ブックマークと直近の出演も表示",
+  "Adds bookmarks and upcoming events"
+ ],
+ "全部组件与成员动态": [
+  "全ウィジェットとメンバーの投稿",
+  "All widgets and the cast feed"
+ ],
+ "保存失败，请重试": [
+  "保存できませんでした。再試行してください",
+  "Could not save. Please try again."
+ ],
+ "每 3 分钟": [
+  "3分ごと",
+  "Every 3 min"
+ ],
+ "引用原帖": [
+  "引用元",
+  "Quoted post"
+ ],
+ "回复原帖": [
+  "返信先",
+  "In reply to"
+ ],
+ "在 X 查看视频": [
+  "X で動画を見る",
+  "Watch video on X"
+ ],
+ "在 X 查看": [
+  "X で見る",
+  "View on X"
+ ],
+ "未读": [
+  "未読",
+  "Unread"
+ ],
+ "各成员上次成功获取时间": [
+  "メンバー別の最終取得日時",
+  "Last successful check by member"
+ ],
+ "关注动态": [
+  "フォローの投稿",
+  "Following"
+ ],
+ "按发布时间排序 · 各成员分批更新": [
+  "新着順 · メンバーごとに順次更新",
+  "Newest first · Members refresh in batches"
+ ],
+ "尚未关注成员": [
+  "フォロー中のメンバーはいません",
+  "No members followed yet"
+ ],
+ "加载更多": [
+  "さらに表示",
+  "Load more"
+ ],
+ "进行中": [
+  "開催中",
+  "In progress"
+ ],
+ "刚刚开始": [
+  "開始直後",
+  "Just started"
+ ],
+ "还有 {time}": [
+  "あと{time}",
+  "In {time}"
+ ],
+ "全局": [
+  "全体",
+  "Global"
+ ],
+ "仅此卡面": [
+  "この画像のみ",
+  "This artwork"
+ ],
+ "壁纸特效": [
+  "壁紙エフェクト",
+  "Wallpaper effects"
+ ],
+ "应用范围": [
+  "適用範囲",
+  "Apply to"
+ ],
+ "更改只应用于当前壁纸": [
+  "この壁紙だけに適用されます",
+  "Changes apply only to this wallpaper"
+ ],
+ "未单独设置的壁纸共用此配置": [
+  "個別設定のない壁紙に適用されます",
+  "Applies to wallpapers without individual settings"
+ ],
+ "卡面索引": [
+  "カード一覧",
+  "Card gallery"
+ ],
+ "选择偶像查看卡面": [
+  "アイドルを選んでカードを見る",
+  "Choose an idol to browse cards"
+ ],
+ "花火": [
+  "花火",
+  "Fireworks"
+ ],
+ "钻石星尘": [
+  "ダイヤモンドダスト",
+  "Diamond dust"
+ ],
+ "心形光点": [
+  "ハートの光",
+  "Glow hearts"
+ ],
+ "纸吹雪": [
+  "紙吹雪",
+  "Confetti"
+ ],
+ "流星雨": [
+  "流星群",
+  "Shooting stars"
+ ],
+ "柔光光斑": [
+  "玉ボケ",
+  "Bokeh"
+ ],
+ "白羽": [
+  "白い羽",
+  "White feathers"
+ ],
+ "强度": [
+  "強さ",
+  "Intensity"
+ ],
+ "请保持索引打开": [
+  "一覧を開いたままにしてください",
+  "Keep this gallery open"
+ ],
+ "更换图标": [
+  "アイコンを変更",
+  "Change icon"
+ ],
+ "自动识别": [
+  "自動取得に戻す",
+  "Use site icon"
+ ],
+ "无法读取图标": [
+  "画像を読み込めません",
+  "Cannot read this image"
+ ],
+ "书签保存失败": [
+  "ブックマークを保存できません",
+  "Could not save bookmark"
+ ],
+ "全选当前结果": [
+  "検索結果をすべて選択",
+  "Select all results"
+ ],
+ "清空选择": [
+  "選択解除",
+  "Clear selection"
+ ],
+ "选择原图": [
+  "原画像を選択",
+  "Select original"
+ ],
+ "下载已选原图": [
+  "選択した原画像を保存",
+  "Download originals"
+ ],
+ "正在保存": [
+  "保存中",
+  "Saving"
+ ],
+ "失败项已保留勾选": [
+  "失敗した画像は選択中です",
+  "Failed items remain selected"
+ ],
+ "参考图": [
+  "参考画像",
+  "Artwork"
+ ],
+ "说明性名称，无独立卡牌记录": [
+  "説明用の名称・単独のカード情報なし",
+  "Descriptive label · no separate card record"
+ ],
+ "实装日待核实": [
+  "実装日確認中",
+  "Release date unconfirmed"
+ ],
+ "收录日期": [
+  "掲載日",
+  "Indexed"
+ ],
+ "打开目录": [
+  "フォルダーを開く",
+  "Open folder"
+ ],
+ "更改目录": [
+  "保存先を変更",
+  "Change folder"
+ ],
+ "首次请选中插件的 Wallpapers 文件夹": [
+  "初回は拡張機能の Wallpapers フォルダーを選択してください",
+  "First select the extension’s Wallpapers folder"
+ ],
+ "此浏览器不支持文件夹授权": [
+  "フォルダーへのアクセスに対応していません",
+  "This browser cannot grant folder access"
+ ],
+ "请检查文件夹权限或重新选择目录": [
+  "フォルダーの権限を確認するか、保存先を選び直してください",
+  "Check folder access or choose a folder again"
+ ],
+ "已保存原图": [
+  "原画像を保存しました",
+  "Original saved"
+ ],
+ "保存原图": [
+  "原画像を保存",
+  "Save original"
+ ],
+ "打开所在文件夹": [
+  "保存先を開く",
+  "Show in folder"
+ ],
+ "下载文件夹": [
+  "ダウンロード",
+  "Downloads"
+ ],
+ "未能保存原图": [
+  "原画像を保存できませんでした",
+  "Could not save the original image"
+ ],
+ "关闭提醒": [
+  "通知を閉じる",
+  "Dismiss updates"
+ ],
+ "嘉宾调整": [
+  "ゲスト変更",
+  "Guest changes"
+ ],
+ "公告": [
+  "お知らせ",
+  "Announcement"
+ ],
+ "凌晨可填 24–28 时，留空待定": [
   "午前0〜4時は前日の24〜28時。空欄は未定",
   "00–04h shows as 24–28h the day before. Blank = TBD."
  ],
@@ -492,41 +875,9 @@ const strings={
   "15分ごとに公開ポストを確認。最終確認",
   "Public posts are checked every 15 minutes. Last check"
  ],
- "共享日历 · 可选": [
-  "共有カレンダー（任意）",
-  "Shared calendar · Optional"
- ],
- "发行版日历": [
-  "配布元の予定",
-  "Publisher calendar"
- ],
- "填入共同维护的 HTTPS JSON 地址可每日订阅其他日程。个人编辑仅在本机保存。": [
-  "共有 JSON の HTTPS URL を入力すると毎日更新します。個人の編集は端末内に保存されます。",
-  "Subscribe to a shared HTTPS JSON feed for daily updates. Personal edits stay on this device."
- ],
- "订阅": [
-  "購読",
-  "Subscribe"
- ],
- "停用": [
-  "解除",
-  "Unsubscribe"
- ],
  "上次更新": [
   "最終更新",
   "Last updated"
- ],
- "导出共享日历": [
-  "共有カレンダーを書き出す",
-  "Export calendar"
- ],
- "导出自建活动 JSON": [
-  "自分の予定を JSON で保存",
-  "Export personal events as JSON"
- ],
- "仅导出本机新增的活动": [
-  "この端末で追加した予定のみ",
-  "Only events added here"
  ],
  "主页设置": [
   "ホーム設定",
@@ -536,10 +887,6 @@ const strings={
   "画像が見つかりません",
   "No supported images in this folder"
  ],
- "已停用订阅": [
-  "購読を解除しました",
-  "Unsubscribed"
- ],
  "需要有效的 HTTPS 链接": [
   "有効な HTTPS URL が必要です",
   "Enter a valid HTTPS URL"
@@ -548,17 +895,9 @@ const strings={
   "サイトの読み取り権限がありません",
   "Read permission was not granted"
  ],
- "已订阅": [
-  "購読中",
-  "Subscribed to"
- ],
  "条活动": [
   "件",
   "events"
- ],
- "订阅失败 ·": [
-  "購読失敗 ·",
-  "Subscription failed ·"
  ],
  "本地时间": [
   "現地時間",
@@ -808,10 +1147,6 @@ const strings={
   "会場・配信先",
   "Venue or platform"
  ],
- "可多选，留空为个人日程": [
-  "複数選択可・未選択は個人予定",
-  "Leave blank for a personal event"
- ],
  "活动链接": [
   "関連リンク",
   "Event link"
@@ -864,10 +1199,6 @@ const strings={
   "ラジオ番組表",
   "Radio"
  ],
- "共享日历": [
-  "共有予定",
-  "Shared calendar"
- ],
  "动态线索": [
   "ポストの候補",
   "Suggested"
@@ -875,10 +1206,6 @@ const strings={
  "请提供包含 events 数组的文件": [
   "events 配列が必要です",
   "An events array is required"
- ],
- "共享日历第": [
-  "共有予定",
-  "Shared event"
  ],
  "条格式有误": [
   "の形式が不正です",
@@ -920,9 +1247,9 @@ const strings={
   "毎日",
   "Daily"
  ],
- "自动识别活动时间": [
-  "予定を自動検出",
-  "Detect event times"
+ "显示待核实的日程": [
+  "未確認の予定を表示",
+  "Show unconfirmed events"
  ],
  "每 15 分钟": [
   "15分ごと",
@@ -1003,10 +1330,6 @@ const strings={
  "预览不可用": [
   "プレビューなし",
   "No preview"
- ],
- "预设卡面": [
-  "初期カード",
-  "Default card"
  ],
  "正在加载…": [
   "読み込み中…",
@@ -1135,5 +1458,1097 @@ const strings={
  "已关闭": [
   "確認済み",
   "Dismissed"
+ ],
+ "投稿": [
+  "投稿",
+  "Posts"
+ ],
+ "转帖": [
+  "リポスト",
+  "Reposts"
+ ],
+ "引用": [
+  "引用",
+  "Quotes"
+ ],
+ "回复": [
+  "返信",
+  "Replies"
+ ],
+ "媒体": [
+  "メディア",
+  "Media"
+ ],
+ "搜索已缓存动态": [
+  "保存済みの投稿を検索",
+  "Search cached posts"
+ ],
+ "没有符合条件的动态": [
+  "一致する投稿がありません",
+  "No matching posts"
+ ],
+ "重置筛选": [
+  "絞り込みを解除",
+  "Clear filters"
+ ],
+ "全部标为已读": [
+  "全件を既読にする",
+  "Mark all as read"
+ ],
+ "全部已读": [
+  "全件既読",
+  "Read all"
+ ],
+ "首次看到": [
+  "初回取得",
+  "First seen"
+ ],
+ "转帖时间": [
+  "リポスト日時",
+  "Reposted"
+ ],
+ "展开全文": [
+  "全文を表示",
+  "Read full post"
+ ],
+ "按时间排序": [
+  "新着順",
+  "Newest first"
+ ],
+ "未返回帖子": [
+  "投稿なし",
+  "No posts returned"
+ ],
+ "请求过多，稍后重试": [
+  "アクセス制限中",
+  "Rate limited"
+ ],
+ "页面格式变化": [
+  "ページ形式が変更されました",
+  "Page format changed"
+ ],
+ "图片未加载": [
+  "画像を開く",
+  "Open image"
+ ],
+ "上一张": [
+  "前へ",
+  "Previous"
+ ],
+ "下一张": [
+  "次へ",
+  "Next"
+ ],
+ "搜索失败": [
+  "検索できませんでした",
+  "Search failed"
+ ],
+ "自动更新动态": [
+  "投稿の自動更新",
+  "Update posts automatically"
+ ],
+ "关闭后只在手动刷新或按链接补帖时查询动态，已开始的请求可能继续完成。": [
+  "オフの場合、手動更新とリンクによる取得のみ行います。処理中の取得は完了する場合があります。",
+  "When off, only manual refresh and pasted links fetch posts. Requests already in progress may finish."
+ ],
+ "已暂停": [
+  "一時停止中",
+  "Paused"
+ ],
+ "红点代表未读。动态在可见区域停留约一秒后标为已读。": [
+  "赤い点は未読です。約1秒間表示された投稿を既読にします。",
+  "Red dots indicate unread posts. A post is marked read after about a second in view."
+ ],
+ "自动更新已暂停": [
+  "自動更新を停止中",
+  "Auto updates paused"
+ ],
+ "公开来源": [
+  "公開情報",
+  "Public sources"
+ ],
+ "新动态": [
+  "新着",
+  "New posts"
+ ],
+ "立即刷新": [
+  "今すぐ更新",
+  "Refresh now"
+ ],
+ "重新加载": [
+  "再読み込み",
+  "Reload"
+ ],
+ "尚未检查": [
+  "未確認",
+  "Not checked"
+ ],
+ "上次成功": [
+  "前回の取得",
+  "Last success"
+ ],
+ "手动刷新": [
+  "手動更新",
+  "Refresh manually"
+ ],
+ "详情暂不可用": [
+  "詳細を取得できません",
+  "Details unavailable"
+ ],
+ "本地备份与迁移": [
+  "バックアップと移行",
+  "Local backup and transfer"
+ ],
+ "包含主担当、关注列表、书签网址与名称、自建活动。文件包含私人信息，请妥善保管。": [
+  "メイン担当、フォロー、ブックマーク名と URL、個人予定が含まれます。個人情報のため安全に保管してください。",
+  "Includes main idol, follows, bookmark names and URLs, and personal events. Keep this private file safe."
+ ],
+ "导出备份": [
+  "バックアップを保存",
+  "Export backup"
+ ],
+ "导入备份": [
+  "バックアップを読み込む",
+  "Import backup"
+ ],
+ "备份无效或文件超过 10 MB": [
+  "無効なバックアップ、または 10 MB を超えています",
+  "Invalid backup or file over 10 MB"
+ ],
+ "将替换主担当和关注列表，合并书签与活动，保留本机同网址书签和同编号活动。继续导入？": [
+  "担当とフォローを置き換え、ブックマークと予定を統合します。同じ URL や予定 ID は既存のものを残します。続けますか？",
+  "Replace your main idol and follows, then merge bookmarks and events? Existing URLs and event IDs will be retained."
+ ],
+ "备份已导入": [
+  "読み込みました",
+  "Backup imported"
+ ],
+ "互动": [
+  "反応",
+  "Thread"
+ ],
+ "未找到公开互动": [
+  "公開の反応は見つかりません",
+  "No public responses found"
+ ],
+ "本地缓存": [
+  "キャッシュ",
+  "Cached"
+ ],
+ "关闭后仅手动刷新、补帖和查看互动会查询动态，已开始的请求可能继续完成。": [
+  "停止後は手動更新、リンク、反応の表示時だけ取得します。実行中のリクエストは完了する場合があります。",
+  "When off, only manual refresh, pasted links and thread views fetch posts. In-flight requests may finish."
+ ],
+ "极简模式保留": [
+  "ミニマル表示の項目",
+  "Show in minimal mode"
+ ],
+ "仅壁纸": [
+  "壁紙のみ",
+  "Wallpaper only"
+ ],
+ "仅时钟": [
+  "時計のみ",
+  "Clock only"
+ ],
+ "自选组件": [
+  "表示項目を選択",
+  "Choose widgets"
+ ],
+ "粘贴本人帖子或转帖的原文链接": [
+  "本人の投稿またはリポスト元のリンクを貼り付け",
+  "Paste the post or reposted original’s URL"
+ ],
+ "未能确认该帖子，请检查链接": [
+  "投稿を確認できません。リンクを確認してください。",
+  "Unable to verify the post. Check the link."
+ ],
+ "暂无新动态": [
+  "新しい投稿はありません",
+  "No new posts"
+ ],
+ "备份含私人信息，请妥善保管。": [
+  "個人情報を含むので、バックアップは安全に保管してください。",
+  "Keep your backup private. It contains personal information."
+ ],
+ "需持当日配信票 · 仅声音出演": [
+  "当日の配信チケットが必要 · 声のみの出演",
+  "Day pass required · Audio commentary"
+ ],
+ "回放截止": [
+  "アーカイブ終了",
+  "Replay until"
+ ],
+ "同看会": [
+  "同時視聴",
+  "Watch"
+ ],
+ "观看回放": [
+  "アーカイブ視聴",
+  "Watch replay"
+ ],
+ "演出结束后": [
+  "公演終了後",
+  "After the show"
+ ],
+ "侧栏": [
+  "サイドバー",
+  "Sidebar"
+ ],
+ "显示头像": [
+  "アイコン表示",
+  "Avatars"
+ ],
+ "未读红点": [
+  "未読マーク",
+  "Unread dots"
+ ],
+ "批量选择": [
+  "一括設定",
+  "Select"
+ ],
+ "仅关注": [
+  "フォローのみ",
+  "Following"
+ ],
+ "恢复备份中的担当、关注、侧栏及极简设置，合并书签与活动？": [
+  "バックアップの担当、フォロー、サイドバー、ミニマル設定を復元し、ブックマークと予定を統合しますか？",
+  "Restore your saved idol, follows, sidebar and minimal mode settings and merge bookmarks and events?"
+ ],
+ "本页没有匹配的动态": [
+  "このページに該当する投稿はありません",
+  "No matches on this page"
+ ],
+ "没有更早的动态": [
+  "これ以上の投稿はありません",
+  "No older posts"
+ ],
+ "恢复排期": [
+  "日程再決定",
+  "Rescheduled"
+ ],
+ "延期待定": [
+  "延期・日程未定",
+  "Postponed"
+ ],
+ "全员复查": [
+  "全員を再確認",
+  "Check all accounts"
+ ],
+ "活动页": [
+  "イベント一覧",
+  "Event pages"
+ ],
+ "账号": [
+  "アカウント",
+  "Accounts"
+ ],
+ "姓名搜索": [
+  "名前検索",
+  "Name searches"
+ ],
+ "待重试": [
+  "再試行待ち",
+  "Retry pending"
+ ],
+ "直播链接": [
+  "配信先",
+  "Watch live"
+ ],
+ "最近一次全员复查": [
+  "前回の全員確認",
+  "Last full check"
+ ],
+ "下期": [
+  "次回",
+  "Next"
+ ],
+ "仅在本机隐藏此活动？": [
+  "この予定をこの端末で非表示にしますか？",
+  "Hide this event on this device?"
+ ],
+ "全部日程": [
+  "すべて",
+  "All"
+ ],
+ "删除整个系列，包含往期和单独调整？": [
+  "過去分と個別の変更も含めてすべて削除しますか？",
+  "Delete the series, including past episodes and exceptions?"
+ ],
+ "删除此活动？": [
+  "この予定を削除しますか？",
+  "Delete this event?"
+ ],
+ "单次活动": [
+  "単発",
+  "One-time"
+ ],
+ "复制为新活动": [
+  "複製",
+  "Duplicate"
+ ],
+ "导出 12 个月": [
+  "12か月分を書き出す",
+  "Export 12 months"
+ ],
+ "已恢复原日程": [
+  "元の予定に戻しました",
+  "Original schedule restored"
+ ],
+ "已结束": [
+  "終了",
+  "Ended"
+ ],
+ "已调整": [
+  "変更済み",
+  "Changed"
+ ],
+ "已跳过": [
+  "スキップ",
+  "Skipped"
+ ],
+ "恢复原排期": [
+  "元に戻す",
+  "Reset episode"
+ ],
+ "我的日程": [
+  "マイ予定",
+  "My events"
+ ],
+ "手动维护": [
+  "手動管理",
+  "Manual"
+ ],
+ "新规则将移除 {n} 条单次调整，继续保存？": [
+  "新しい日程で個別変更が {n} 件外れます。保存しますか？",
+  "The new schedule removes {n} exceptions. Continue?"
+ ],
+ "搜索全部日期": [
+  "全期間を検索",
+  "Search all dates"
+ ],
+ "搜索本月": [
+  "今月を検索",
+  "Search this month"
+ ],
+ "撤销上次修改": [
+  "直前の操作を取り消す",
+  "Undo last change"
+ ],
+ "整个系列": [
+  "全期間",
+  "Entire series"
+ ],
+ "日历设置": [
+  "カレンダー設定",
+  "Calendar settings"
+ ],
+ "日程已在其他页面更改，请重新打开": [
+  "別のタブで変更されました。開き直してください",
+  "Changed in another tab. Reopen to refresh."
+ ],
+ "联网复查全员": [
+  "全員の公開情報を確認",
+  "Check all public sources"
+ ],
+ "自建": [
+  "自分の予定",
+  "Personal"
+ ],
+ "请选择有效的重复日期和结束方式": [
+  "繰り返しの日付と終了条件を確認してください",
+  "Check the schedule and end condition"
+ ],
+ "调整整个系列的排期": [
+  "番組全体の日程を変更",
+  "Reschedule every episode"
+ ],
+ "不设结束": [
+  "終了なし",
+  "No end"
+ ],
+ "个月": [
+  "か月",
+  "months"
+ ],
+ "周": [
+  "週",
+  "weeks"
+ ],
+ "天": [
+  "日",
+  "days"
+ ],
+ "年": [
+  "年",
+  "years"
+ ],
+ "截止日期": [
+  "終了日",
+  "End date"
+ ],
+ "指定期数": [
+  "回数指定",
+  "After episodes"
+ ],
+ "播出日": [
+  "放送日",
+  "Airing days"
+ ],
+ "时间重叠": [
+  "時間が重複",
+  "Time conflict"
+ ],
+ "期数": [
+  "回数",
+  "Episodes"
+ ],
+ "结束方式": [
+  "終了条件",
+  "Ends"
+ ],
+ "重复": [
+  "繰り返し",
+  "Repeat"
+ ],
+ "间隔": [
+  "間隔",
+  "Every"
+ ],
+ "不重复": [
+  "繰り返さない",
+  "Does not repeat"
+ ],
+ "每天": [
+  "毎日",
+  "Daily"
+ ],
+ "每周": [
+  "毎週",
+  "Weekly"
+ ],
+ "每月": [
+  "毎月",
+  "Monthly"
+ ],
+ "每月同日": [
+  "毎月同じ日",
+  "Monthly by date"
+ ],
+ "每月第几个星期几": [
+  "毎月第○曜日",
+  "Monthly by weekday"
+ ],
+ "每月最后一个星期几": [
+  "毎月最終曜日",
+  "Last weekday"
+ ],
+ "每年": [
+  "毎年",
+  "Yearly"
+ ],
+ "共 {n} 期": [
+  "全{n}回",
+  "{n} episodes"
+ ],
+ "截至": [
+  "終了",
+  "Until"
+ ],
+ "导入 {n} 条日程和修改？保留本机已有记录。": [
+  "予定と変更を {n} 件追加しますか？既存の内容は保持されます。",
+  "Add {n} events and changes? Existing entries will be kept."
+ ],
+ "导入本地日历": [
+  "予定を読み込む",
+  "Import calendar"
+ ],
+ "导出本地日历": [
+  "予定を書き出す",
+  "Export calendar"
+ ],
+ "没有可新增的日程": [
+  "追加できる予定がありません",
+  "No new events"
+ ],
+ "自动查找公开活动": [
+  "公開予定を自動で確認",
+  "Automatically check public events"
+ ],
+ "显示推算日程": [
+  "推定の予定を表示",
+  "Show estimated events"
+ ],
+ "新标签页提醒": [
+  "新しいタブで通知",
+  "New tab reminder"
+ ],
+ "提前一天": [
+  "1日前",
+  "1 day before"
+ ],
+ "提前 {n} 分钟": [
+  "{n}分前",
+  "{n} min before"
+ ],
+ "不提醒": [
+  "通知しない",
+  "Off"
+ ],
+ "{n} 分钟后开始": [
+  "あと{n}分で開始",
+  "Starts in {n} min"
+ ],
+ "正在开始": [
+  "開始しました",
+  "Starting now"
+ ],
+ "请先设置开始时间": [
+  "開始時刻を設定してください",
+  "Choose a start time first"
+ ],
+ "暂无记录": [
+  "記録はありません",
+  "No entries yet"
+ ],
+ "无匹配结果": [
+  "一致する予定はありません",
+  "No matches"
+ ],
+ "添加活动时选择「每周」等重复方式": [
+  "予定を追加する際に「毎週」などの繰り返しを選んでください",
+  "Choose a repeat schedule when adding an event"
+ ],
+ "已撤销": [
+  "取り消しました",
+  "Change undone"
+ ],
+ "本地文件": [
+  "ローカルファイル",
+  "Local file"
+ ],
+ "日历文件第": [
+  "カレンダーファイルの",
+  "Calendar file entry"
+ ],
+ "本地日程": [
+  "ローカル予定",
+  "Local events"
+ ],
+ "本机日历": [
+  "ローカルカレンダー",
+  "Local calendar"
+ ],
+ "已保存日程": [
+  "保存しました",
+  "Event saved"
+ ],
+ "计划从所选月份导出 12 个月": [
+  "表示月から12か月分を書き出す",
+  "Export 12 months from the displayed month"
+ ],
+ "确定放弃未保存的修改？": [
+  "保存していない変更を破棄しますか？",
+  "Discard unsaved changes?"
+ ],
+ "隐藏此活动": [
+  "この予定を非表示",
+  "Hide event"
+ ],
+ "不再显示": [
+  "非表示",
+  "Hide"
+ ],
+ "保留本机日程": [
+  "この端末の予定を保持",
+  "Keep local entries"
+ ],
+ "自动续排至": [
+  "自動延長",
+  "Auto-scheduled through"
+ ],
+ "每月自动续排": [
+  "翌月末まで自動延長",
+  "Extend through next month"
+ ],
+ "仅已公布": [
+  "発表分のみ",
+  "Confirmed dates only"
+ ],
+ "按已公布排期": [
+  "発表分を表示",
+  "Published dates"
+ ],
+ "保留当天，移除后续": [
+  "当日分を残し、翌日以降を削除",
+  "Keep this date and remove later shows"
+ ],
+ "当天和后续一起移除": [
+  "当日分も含めて削除",
+  "Remove this date and all later shows"
+ ],
+ "只看已公布": [
+  "発表分のみ表示",
+  "Show confirmed only"
+ ],
+ "恢复自动续排": [
+  "自動延長を再開",
+  "Resume automatic scheduling"
+ ],
+ "排期已更新": [
+  "放送予定を更新しました",
+  "Schedule updated"
+ ],
+ "续排一个月": [
+  "1か月延長",
+  "Extend by one month"
+ ],
+ "续排": [
+  "延長",
+  "Extend"
+ ],
+ "当前排至": [
+  "現在の終了日",
+  "Scheduled through"
+ ],
+ "暂无排期": [
+  "予定なし",
+  "Not scheduled"
+ ],
+ "推算": [
+  "推定",
+  "Estimated"
+ ],
+ "请选择重复方式": [
+  "繰り返しを選択してください",
+  "Choose a repeat pattern"
+ ],
+ "日历": [
+  "カレンダー",
+  "Calendar"
+ ],
+ "日程详情": [
+  "予定の詳細",
+  "Event details"
+ ],
+ "日程名称": [
+  "タイトル",
+  "Title"
+ ],
+ "日程链接": [
+  "リンク",
+  "Event link"
+ ],
+ "删除日程": [
+  "予定を削除",
+  "Delete event"
+ ],
+ "编辑日程": [
+  "予定を編集",
+  "Edit event"
+ ],
+ "添加日程": [
+  "予定を追加",
+  "Add event"
+ ],
+ "管理日程": [
+  "予定の管理",
+  "Manage"
+ ],
+ "配信": [
+  "配信",
+  "Stream"
+ ],
+ "其他": [
+  "その他",
+  "Other"
+ ],
+ "计划参加": [
+  "参加予定",
+  "Going"
+ ],
+ "已加入计划": [
+  "参加予定に追加済み",
+  "Going"
+ ],
+ "已移出计划": [
+  "参加予定から外しました",
+  "Removed from Going"
+ ],
+ "出演人": [
+  "出演者",
+  "Cast"
+ ],
+ "复制": [
+  "複製",
+  "Duplicate"
+ ],
+ "单次日程": [
+  "単発の予定",
+  "One-time"
+ ],
+ "重复日程": [
+  "繰り返し",
+  "Recurring"
+ ],
+ "单次调整": [
+  "個別の変更",
+  "Exceptions"
+ ],
+ "修改与恢复": [
+  "変更と復元",
+  "Changes"
+ ],
+ "恢复原日程": [
+  "元の予定に戻す",
+  "Restore original"
+ ],
+ "已更新日程": [
+  "予定を更新しました",
+  "Event updated"
+ ],
+ "日程已移除": [
+  "削除しました",
+  "Event removed"
+ ],
+ "删除此日程？": [
+  "この予定を削除しますか？",
+  "Delete this event?"
+ ],
+ "编辑重复日程": [
+  "繰り返し予定を編集",
+  "Edit recurring event"
+ ],
+ "删除重复日程": [
+  "繰り返し予定を削除",
+  "Delete recurring event"
+ ],
+ "仅此次": [
+  "この予定のみ",
+  "This event only"
+ ],
+ "其他日期不变": [
+  "ほかの日程は変更しません",
+  "Keep all other dates"
+ ],
+ "删除此日期之后": [
+  "この日より後を削除",
+  "Delete after this date"
+ ],
+ "保留当天及以前的日程": [
+  "当日とそれ以前の予定を残します",
+  "Keep this date and all earlier dates"
+ ],
+ "此次及以后": [
+  "この予定と以降の予定",
+  "This and future events"
+ ],
+ "包含当天，保留之前的日程": [
+  "当日を含め、それ以前の予定は残します",
+  "Include this date and keep earlier events"
+ ],
+ "暂停一段时间": [
+  "期間を指定して休止",
+  "Pause for a date range"
+ ],
+ "选择起止日期": [
+  "開始日と終了日を選択",
+  "Choose start and end dates"
+ ],
+ "包括过去的日程": [
+  "過去の予定も含みます",
+  "Including past events"
+ ],
+ "之前的日程不变": [
+  "以前の予定は変更しません",
+  "Keep earlier dates"
+ ],
+ "更改整个系列": [
+  "すべての回に適用",
+  "Apply to the whole series"
+ ],
+ "当前时段": [
+  "この期間",
+  "Current segment"
+ ],
+ "调整这一段的日程": [
+  "この期間の予定を変更",
+  "Edit this part of the schedule"
+ ],
+ "同时移除其他 {n} 段日程": [
+  "ほかの {n} 件の期間も削除します",
+  "Also remove {n} other segments"
+ ],
+ "删除整个系列，包括以往日程？": [
+  "過去の予定を含めてすべて削除しますか？",
+  "Delete the whole series, including past events?"
+ ],
+ "保留当天，删除此日期之后的日程？": [
+  "当日を残し、その後の予定を削除しますか？",
+  "Keep this date and remove later events?"
+ ],
+ "删除此次及以后的日程？": [
+  "この予定と以降の予定を削除しますか？",
+  "Remove this and all future events?"
+ ],
+ "日程已暂停": [
+  "予定を休止しました",
+  "Events paused"
+ ],
+ "开始日期": [
+  "開始日",
+  "Start date"
+ ],
+ "结束日期（含当天）": [
+  "終了日（当日を含む）",
+  "End date (inclusive)"
+ ],
+ "日期范围重叠": [
+  "期間が重なっています",
+  "Dates overlap"
+ ],
+ "暂停": [
+  "休止",
+  "Paused"
+ ],
+ "共 {n} 次": [
+  "全 {n} 回",
+  "{n} occurrences"
+ ],
+ "沿用原日期": [
+  "元の開催日を使用",
+  "Keep listed dates"
+ ],
+ "请选择新的重复方式": [
+  "繰り返し方を選んでください",
+  "Choose a new repeat pattern"
+ ],
+ "用新的重复规则替换所选范围的原日程？": [
+  "選択範囲の予定を新しい繰り返しに変更しますか？",
+  "Replace the selected dates with the new schedule?"
+ ],
+ "下次": [
+  "次回",
+  "Next"
+ ],
+ "暂无日程": [
+  "予定なし",
+  "No upcoming dates"
+ ],
+ "恢复日期": [
+  "再開日",
+  "Resume on"
+ ],
+ "已删除整个系列": [
+  "すべて削除済み",
+  "Series removed"
+ ],
+ "保留至": [
+  "最終日",
+  "Kept through"
+ ],
+ "移除自": [
+  "削除開始日",
+  "Removed from"
+ ],
+ "指定次数": [
+  "回数指定",
+  "After a number of times"
+ ],
+ "次数": [
+  "回数",
+  "Occurrences"
+ ],
+ "重复日": [
+  "曜日",
+  "Repeat on"
+ ],
+ "可多选": [
+  "複数選択可",
+  "Select any"
+ ],
+ "本地系列": [
+  "ローカルの繰り返し",
+  "Local series"
+ ],
+ "调整本地系列的所有日期": [
+  "ローカルの全日程を変更",
+  "Edit all dates in the local series"
+ ],
+ "新规则将替换另外 {n} 段日程，继续保存？": [
+  "他の {n} 件の繰り返し区間を新しいルールで置き換えますか？",
+  "Replace {n} other schedule segments with this rule?"
+ ],
+ "标记参加": [
+  "参加予定に追加",
+  "Mark as going"
+ ],
+ "恢复原日程会移除以下本地替代日程，继续吗？": [
+  "元の予定を復元し、次の代替予定を削除しますか？",
+  "Restore the original and remove these local replacements?"
+ ],
+ "保留原规则": [
+  "元のルールを維持",
+  "Keep existing rule"
+ ],
+ "续排至下次": [
+  "次回まで延長",
+  "Extend to next date"
+ ],
+ "已达到可排日期上限": [
+  "これ以上延長できません",
+  "No later date available"
+ ],
+ "开始日期与前一段重叠，请调整日期": [
+  "前の期間と重なります。開始日を変更してください",
+  "Change the start date to avoid the preceding segment"
+ ],
+ "与下一段重叠，请缩短日期范围或选择「此次及以后」": [
+  "次の期間と重なります。終了日を早めるか「今回以降」を選んでください",
+  "Choose an earlier end date or edit this and future dates"
+ ],
+ "撤销": [
+  "元に戻す",
+  "Undo"
+ ],
+ "重做": [
+  "やり直す",
+  "Redo"
+ ],
+ "已重做": [
+  "やり直しました",
+  "Redone"
+ ],
+ "导入日程": [
+  "予定を取り込む",
+  "Import events"
+ ],
+ "核对日程": [
+  "予定を確認",
+  "Review events"
+ ],
+ "保留本机": [
+  "端末の予定を優先",
+  "Keep local"
+ ],
+ "使用备份": [
+  "バックアップを優先",
+  "Use backup"
+ ],
+ "另存副本": [
+  "コピーを作成",
+  "Keep both"
+ ],
+ "补入缺少的日期": [
+  "不足する日付を補う",
+  "Fill gaps"
+ ],
+ "本机": [
+  "端末",
+  "Local"
+ ],
+ "备份": [
+  "バックアップ",
+  "Backup"
+ ],
+ "日程冲突": [
+  "予定の競合",
+  "Conflicts"
+ ],
+ "相同": [
+  "一致",
+  "Identical"
+ ],
+ "全部保留本机": [
+  "すべて端末を優先",
+  "Keep all local"
+ ],
+ "全部使用备份": [
+  "すべてバックアップを優先",
+  "Use all backups"
+ ],
+ "导入": [
+  "取り込む",
+  "Import"
+ ],
+ "只可撤销日程改动": [
+  "予定の変更のみ元に戻せます",
+  "Only calendar changes can be undone"
+ ],
+ "备份导入": [
+  "バックアップの取り込み",
+  "Backup import"
+ ],
+ "导入期间日程已更改，请重新选择文件": [
+  "予定が変更されました。ファイルを選び直してください",
+  "Calendar changed. Select the file again."
+ ],
+ "将用备份替换 {n} 项本机记录，继续吗？": [
+  "端末の {n} 件をバックアップで置き換えますか？",
+  "Replace {n} local records with the backup?"
+ ],
+ "请选择要导入的日程": [
+  "取り込む予定を選択してください",
+  "Choose events to import"
+ ],
+ "包含单次调整": [
+  "個別変更あり",
+  "Includes exceptions"
+ ],
+ "查看更多": [
+  "もっと見る",
+  "Show more"
+ ],
+ "查看时间冲突": [
+  "重複を確認",
+  "Review overlaps"
+ ],
+ "首次重叠": [
+  "最初の重複",
+  "First overlap"
+ ],
+ "重叠日程": [
+  "重複する予定",
+  "Overlapping events"
+ ],
+ "更多": [
+  "その他",
+  "More"
+ ],
+ "上一页": [
+  "前のページ",
+  "Previous page"
+ ],
+ "下一页": [
+  "次のページ",
+  "Next page"
+ ],
+ "书签已在其他标签页更改，请重新打开": [
+  "別のタブでブックマークが変更されました。もう一度開いてください",
+  "Bookmarks changed in another tab. Reopen the editor to try again."
+ ],
+ "可在 Chrome 和 Firefox 之间迁移担当、关注、侧栏、书签和日程。": [
+  "担当、フォロー、サイドバー、ブックマーク、予定を Chrome と Firefox の間で移行できます。",
+  "Transfer your idol, follows, sidebar, bookmarks and calendar between Chrome and Firefox."
+ ],
+ "导入时一并恢复主页模式、组件显隐、提醒和日历显示偏好": [
+  "ホームの表示モード、ウィジェットの表示、通知とカレンダー表示の設定も復元する",
+  "Also restore home mode, widget visibility, alerts and calendar display preferences"
+ ],
+ "将同时恢复备份中的主页模式、组件显隐、提醒和日历显示偏好。": [
+  "ホームの表示モード、ウィジェットの表示、通知とカレンダー表示の設定も復元します。",
+  "The backup will also restore home mode, widget visibility, alerts and calendar display preferences."
+ ],
+ "不含壁纸、动态、已读状态和联网开关。备份含私人信息，请妥善保管。": [
+  "壁紙、投稿、既読状態、自動更新の設定は含まれません。個人情報を含むため、安全に保管してください。",
+  "Wallpapers, posts, read status and automatic update settings are excluded. Keep this file private."
+ ],
+ "仅迁移日历": [
+  "カレンダーのみ移行",
+  "Calendar only"
+ ],
+ "导入期间设置已更改，请重新选择文件": [
+  "確認中に設定が変更されました。ファイルを選び直してください",
+  "Settings changed during import. Select the file again."
  ]
 }

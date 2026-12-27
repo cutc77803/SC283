@@ -1,0 +1,131 @@
+/* The reading pane has a stationary header and one scrollable column. */
+#timeline{width:min(536px,100vw - 122px);overflow:hidden;background:#f1f5fc;color:#263650;--blue:#3858b5;border:1px solid #fff9}
+#timeline header{gap:7px;padding:17px 18px 12px;background:linear-gradient(120deg,#f0f5ff,white 80%)}
+#timeline header>div{min-width:0}
+#timeline h2{font-size:18px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#timeline header a,#timeline header small{color:#476189}
+#timeline header .face{width:45px;height:45px;border-radius:50%;object-fit:contain;background:white}
+#timeline button:disabled{opacity:.48;cursor:default}
+.mixBadge,.jumpTop{display:grid;place-items:center;border-radius:50%;background:linear-gradient(135deg,#5876d8,#31469e);color:white;width:44px;height:44px;flex:none;margin-right:7px}
+.feedSearch,.feedTabs,.readerFoot,.byline,.postFoot,.repostLine{display:flex;align-items:center;gap:8px}
+.feedSearch,.feedTabs{background:white;padding:5px 18px;flex:none}
+.feedSearch{position:relative;padding-bottom:9px}
+.feedSearch>svg{position:absolute;left:30px;color:#65799f}
+.feedSearch input{font-size:13px;flex:1;background:#f4f7fc;border:1px solid #e2e8f4;padding:8px 8px 8px 35px;border-radius:18px;color:#223455}
+.feedSearch input:focus{border-color:#6982d5;background:white}
+.feedSearch .text,.readerFoot .text{color:var(--blue);font-size:12px;padding:6px 2px}
+.feedTabs{gap:5px;padding:0 15px 12px;overflow:auto;scrollbar-width:thin}
+.feedTabs button{padding:6px 9px;color:#536786;border-radius:9px;font-size:13px;font-weight:600;flex:1 0 auto}
+.feedTabs button:hover{background:#f1f5ff}
+.feedTabs [aria-pressed=true]{color:#fff;background:var(--blue)}
+#timeline .sourceStatus{color:#556887;padding:10px 20px 4px;line-height:1.5;font-variant-numeric:tabular-nums}
+#timeline .posts{flex:1;overscroll-behavior:contain;scrollbar-gutter:stable;overflow-anchor:none;padding:8px 9px 14px 15px}
+#timeline .posts:focus-visible{outline:2px solid #9aaeee;outline-offset:-3px}
+#timeline .post{padding:16px 18px 10px;border:1px solid #e0e7f4;box-shadow:0 3px 9px #23347606;border-radius:16px;overflow-wrap:anywhere}
+.byline{gap:7px}
+.byline b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.byline time{flex:none;font-variant-numeric:tabular-nums}
+#timeline .post time{color:#60718e;font-size:12px}
+.byline .face{width:30px;height:30px;border-radius:50%}
+.byline a:hover,.post p a:hover,.postFoot :is(a,button):hover{color:#254ba9;text-decoration:underline;text-underline-offset:3px}
+.tag{font-size:11px;font-weight:600;padding:2px 7px;border-radius:6px;background:#edf2ff;color:#3858aa;flex:none}
+.tag.quote{color:#7550b1;background:#f3edff}
+.tag.reply{color:#186d76;background:#e4f7f5}
+.unseen{background:#e4345f;width:7px;height:7px;flex:none;border-radius:50%}
+.repostLine{color:#197261;font-size:12px;font-weight:600;margin-bottom:11px}
+.post p{font-size:15px;line-height:1.75;letter-spacing:.005em}
+.post p a,.post>a{display:inline;color:#3055bb}
+.post .origin{padding:11px 14px;border-radius:6px 12px 12px 6px;border-left-color:#98ace0;background:#f5f7fc}
+.post .origin p{font-size:14px;margin:6px 0 0}
+.post .origin time{display:inline;font-size:11px;margin-left:5px}
+.postFoot{border-top:1px solid #eff2f8;padding-top:7px;margin-top:12px;color:#4a6389;font-size:12px}
+.postFoot :is(a,button){display:inline-flex;align-items:center;gap:6px;padding:4px 0}
+.post .media{margin:10px 0;gap:4px;grid-template-columns:repeat(2,minmax(0,1fr));background:#f0f3f9}
+.post .media a:only-child img{object-fit:contain;height:clamp(156px,32vh,315px)}
+.post .media a:not(:only-child){aspect-ratio:1.36}
+.post .media a:nth-child(3):last-child{grid-column:1/-1;aspect-ratio:2.7}
+.missingPhoto{color:#485f96;padding:14px;justify-content:center}
+.readerFoot{background:white;color:#566988;padding:6px 17px;font-size:12px;border-top:1px solid #e1e8f5}
+.jumpTop{position:absolute;right:25px;bottom:56px;width:38px;height:38px;box-shadow:0 3px 12px #1f357335}
+.jumpTop:hover{background:#273f93;color:white}
+.posts>[data-cmd=more]{width:100%;background:#e2eafa}
+.viewer{display:flex;gap:8px;align-items:center;padding:12px;justify-content:center}
+.viewer>a{min-width:0;flex:1}
+.viewer img{width:100%;height:70vh;object-fit:contain}
+.viewerCount{text-align:center;color:#526798;padding-bottom:12px}
+#fetchPost input{display:block;width:100%;margin:12px 0}
+#fetchPost footer{padding:12px 24px;justify-content:end}
+#modal.onboarding{width:min(94vw,660px)}
+.onboarding .intro img{width:175px;max-height:94px;margin:0 auto 12px}
+.onboarding .intro{padding:20px 12px;background:linear-gradient(120deg,#f1f7ff,#f8f4ff);border-radius:16px}
+.onboarding .intro label{margin:12px 0 0;display:block}
+.onboarding .reading>h3{margin-top:20px}
+.onboarding footer{background:#f7f9fe;border-top:1px solid #e3e9f4}
+.onboarding .reading{overflow:auto;min-height:0}
+#modal .syncLine{gap:8px;flex-wrap:wrap}
+#modal #xProgress{overflow-wrap:anywhere}
+#modal #xProgress:empty{display:none}
+#modal .settings details{margin:10px 0}
+#modal .settings summary{cursor:pointer;color:#3b56a8}
+#modal .settings p{color:#526687}
+@media(max-width:920px){#timeline{width:min(536px,100vw - 80px)}}
+@media(max-width:610px){
+ #timeline{inset:5px;width:auto;z-index:11}
+ #timeline header{padding:9px 10px;gap:3px}
+ #timeline header .face{width:34px;height:34px}
+ #timeline .post{padding:12px 12px 8px}
+ .feedSearch,.feedTabs{padding-inline:10px}
+ .feedSearch>svg{left:20px}
+ .feedTabs{gap:2px;flex-wrap:wrap}
+ .feedTabs button{font-size:12px;padding:5px 6px}
+ .byline{gap:4px;flex-wrap:wrap}
+ .readerFoot{font-size:11px}
+ #modal.onboarding footer{padding:10px;gap:6px;flex-wrap:wrap}
+ #modal.onboarding footer button{padding:7px}
+ #modal.onboarding .row{flex-wrap:wrap}
+}
+@media(max-height:540px){
+ #timeline header{padding-block:5px}
+ #timeline .feedTabs,#timeline .feedSearch{padding-block:3px}
+ #timeline .sourceStatus{padding-block:3px}
+ .readerFoot{padding-block:0}
+}
+
+.jumpTop.newPosts{width:auto;padding-inline:14px;border-radius:22px}
+.jumpTop.newPosts::after{content:attr(data-count);font-size:12px}
+#timeline .jumpTop.newPosts{display:flex}
+#timeline header .icon:focus:not(:focus-visible){outline:0}
+#modal .settings button:disabled{cursor:default;opacity:.52}
+
+.backupActions{flex-wrap:wrap;margin:10px 0 20px}
+.backupPanel{margin-top:20px;padding:16px 18px;background:#f5f8ff;border:1px solid #dce5fa;border-radius:15px}
+.backupPanel h3{margin-bottom:4px}
+.backupPanel .restoreDisplay{display:flex;gap:8px;align-items:baseline;cursor:pointer;margin:8px 0 14px;line-height:1.55}
+.backupPanel .restoreDisplay input{flex:none;margin:0;align-self:flex-start;margin-top:4px}
+.backupPanel small{display:block;line-height:1.6;color:#546887}
+.backupPanel .backupActions{margin:0 0 10px}
+@media(max-width:480px){.backupPanel{padding:12px}.backupActions button{white-space:normal;max-width:100%}}
+
+#modal.thread{width:min(94vw,610px);height:min(88vh,830px);max-height:94vh}
+.thread .threadHeader,.threadTabs{display:flex;align-items:center;gap:8px}
+.thread .threadHeader{padding:4px 22px 12px}
+.threadTabs button{padding:7px 18px;border-radius:10px;color:#4f6790}
+.threadTabs [aria-pressed=true]{background:#3858b5;color:white}
+.thread .threadBody{background:#f2f6fc;overflow:auto;overscroll-behavior:contain;padding:14px 18px;flex:1}
+.threadSource{border-left:3px solid #87a3e9;padding:5px 14px;color:#3b506f}
+.threadSource p{margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.threadStatus{font-size:12px;color:#54688a;margin:14px 2px}
+#threadItems a{display:inline}
+#threadItems .media a{display:flex}
+#timeline .postFoot{gap:17px}
+@media(max-width:415px){
+ #timeline .postFoot{gap:7px;font-size:11px}
+ #timeline .postFoot button,#timeline .postFoot a{gap:3px}
+ .feedSearch .text{font-size:11px}
+}
+
+#timeline .post p.folded{display:-webkit-box;-webkit-line-clamp:8;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:4px}
+#timeline .readMore{display:inline-flex;min-height:28px;padding:3px 0;color:#365cb1;font-size:14px;font-weight:600}
+#timeline .readMore:hover{text-decoration:underline}
+#timeline p.folded a:focus-visible{outline-offset:-1px}
+#timeline p.folded:focus-within{-webkit-line-clamp:unset}

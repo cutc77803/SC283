@@ -1,0 +1,5 @@
+/* Do not resample an animated wallpaper through every translucent surface. */
+#modal::backdrop,#modal.config::backdrop,#veil,.tool,#theme,#nextEvent,#dock,#addPin span,.pinNav,#query{backdrop-filter:none}
+#modal.config:not(.framing)::backdrop{background:#0c1b3c59}
+#backfill{inset:-6%;width:28%;height:28%;transform-origin:top left;transform:scale(4);filter:blur(9px) brightness(.65)}
+:is(#petals,#fxPreview) i.bokeh{filter:none}

@@ -1,4 +1,5 @@
-import {guestNames,dedupe} from './lineup.js'
+import {airDate,monthEnd} from './airing.js'
+import {guestNames,dedupe,showTitle} from './lineup.js'
 import {initial,series} from './series.js'
 import {cast} from './cast.js'
 import {addDays,today,url,isDay,isTime,pad,matching} from './model.js'
@@ -39,7 +40,9 @@ export function guideRecords(html,day){
     const visitors=[...row.matchAll(/<span [^>]*data-person-id="\d+"[^>]*>([^<]+)<\/span>/g)]
       .map(m=>clean(m[1])).filter(name=>!label.includes(name+'はお休み'))
     const guests=guestNames([...regular,...visitors].filter(n=>n.length<40&&!/ほかアシスタント|週替|交代|未定|お休み/.test(n)))
-    const a={guests,cancelled,k:s?k:'guest'+k+'-'+time.replace(':',''),cast:ids,link,title,place,date,time,episode,duration}
+    const unknownId=k?'guest'+k+'-'+time.replace(':',''):'undated'+[...title].reduce((n,c)=>(Math.imul(n,31)+c.codePointAt(0))>>>0,0)
+    const a={guests,cancelled,k:s?k:unknownId,cast:ids,link,title,place,date,time,episode,duration}
+    if(finalMarker(title)||finalMarker(label))a.finale=true
     if(!index.has(key(a)))index.set(key(a),a)
   }
   return [...index.values()]
@@ -69,6 +72,30 @@ export async function fetchGuide(get,prev=[]){
 const radioKeys=[[/コンパス.*ラジオ/,'compass'],[/まだ寝ちゃだめ/,'1130'],[/FUN\s*MORE\s*TUNE/i,'958'],[/ぽかぽかたいむ/,'711'],[/POP\s*CULTURE\s*RADIO/i,'1114']]
 const stations={compass:'FMT',711:'QRR',958:'QRR',1130:'QRR',1114:'SBC'}
 const matchesRadio=(title,k)=>radioKeys.find(([,id])=>id===k)?.[0].test(title.normalize('NFKC'))
+// Only an explicit final-episode label on an identified listing is evidence.
+// No inference from silence, an absent guest, or one cancelled broadcast.
+export function finalMarker(text){
+  const t=String(text||'').normalize('NFKC').trim()
+  if(/再放送|傑作選|振り返|最終回直前|最終回スペシャルの|最終回では|最終回まで|最終回じゃ|(?:コーナー|ドラマ|企画|ゲスト).{0,7}(?:最終回|【終】)/.test(t))return false
+  return /(?:【|\[|〔|〈|\()(?:最終回|終|番組終了)(?:】|\]|〕|〉|\))|(?:^|[\s　#・])(?:最終回|最終放送|番組終了)[!！。]*$/.test(t)
+}
+export function finaleDates(existing=[],updates=[],prior={}){
+  const stops={...prior},aired={}
+  for(const row of [...existing,...updates]){
+    const k=row.k||row.program||row.source==='radio'&&radioKeys.find(([r])=>r.test(String(row.title).normalize('NFKC')))?.[1]
+    if(!k||!series[k]?.freq||row.cancelled||row.withdrawn||row.forecast||row.postponed||!isDay(row.date)||/再放送/.test(row.title||''))continue
+    const d=airDate(row)
+    if((row.finale||finalMarker(row.title))&&(!stops[k]||stops[k]<d))stops[k]=d
+    if(!aired[k]||aired[k]<d)aired[k]=d
+  }
+  for(const k of Object.keys(stops))if(aired[k]>stops[k])delete stops[k]
+  return stops
+}
+export function programCode(k){
+  // A guest listing carries the time in its record ID. A change of time must
+  // not bypass a stop. Keep distinct named sub-programmes in the catalogue.
+  return !series[k]&&/^guest\d+-\d{4}$/.test(k)?k.split('-')[0]:k
+}
 export function exclusions(updates,radio,prior={},day=today()){
   const blocked=Object.fromEntries(Object.entries(prior).filter(([id])=>id.slice(-10)>=addDays(day,-90)))
   for(const a of updates){
@@ -88,7 +115,8 @@ export function exclusions(updates,radio,prior={},day=today()){
   }
   return blocked
 }
-export function programRows(existing,updates=[],day=today(),manual={},offAir={}){
+export function programRows(existing,updates=[],day=today(),manual={},offAir={},finales,from){
+  finales??=finaleDates(existing,updates)
   const rows=new Map(initial.map(a=>[key(a),a]))
   for(const a of updates){
     const sameShow={'guest737':'vg','guest225':'ctrl','guest474':'live'}[a.k.split('-')[0]]
@@ -110,6 +138,12 @@ export function programRows(existing,updates=[],day=today(),manual={},offAir={})
   }
   const base=[]
   for(const e of existing){
+    // The Feb 28 readings share a Feb 27 date field in the listings.
+    // Their explicit session labels and the organizer's timetable agree.
+    if(['en:506085','en:506086'].includes(e.id)&&e.date==='2027-02-27'&&e.title.includes('ペンを止めるな』2月28日')){
+      base.push({...e,date:'2027-02-28'})
+      continue
+    }
     // The Taipei venue lists 13:00 / 18:00 in UTC+8, while this calendar stores JST.
     // https://okasakimiho.com/news/20261019_02.html
     if(['en:497143','en:497144'].includes(e.id)&&e.date==='2026-12-05'&&e.source==='community'){
@@ -119,16 +153,29 @@ export function programRows(existing,updates=[],day=today(),manual={},offAir={})
       continue
     }
     const k=e.source==='radio'&&radioKeys.find(([r])=>r.test(e.title.normalize('NFKC')))?.[1]
-    if(!k){base.push(e);continue}
+    if(!k){const title=showTitle(e);base.push(title===e.title?e:{...e,title});continue}
     const a={...e,k,radio:true}
     rows.set(key(a),{...a,guests:a.guests??rows.get(key(a))?.guests})
   }
+  // Keep dated guest announcements when a weekly listing only names the host.
+  for(const [id,cast,guests,info] of [
+    ['917:2026-12-23',['OosakiTenka'],[],'https://x.com/sihow_time/status/2128806545706127628'],
+    ['849:2026-12-23',['MitsumineYuika'],[],'https://x.com/sihow_time/status/2128806545706127628'],
+    ['731:2026-12-28',[],['海野水玉'],'https://x.com/harehiyo_ch/status/2132430418037428595'],
+    ['958:2027-01-02',[],['稲垣好','広瀬裕也'],'https://x.com/fmt_qr/status/2136839703475433672']
+  ]){
+    const item=rows.get(id)
+    if(item&&!item.cancelled&&!item.withdrawn)rows.set(id,{...item,cast:[...new Set([...item.cast,...cast])],
+      guests:guestNames([...(item.guests??series[item.k]?.guests??[]),...guests]),info:info===item.link?item.info:info})
+  }
   const occupied=new Set([...rows.values()].map(airKey))
-  const until=addDays(day,35)
+  const until=monthEnd(day,1)
   for(const s of Object.values(series)){
-    if(!s.freq)continue
-    const stop=until
-    const lower=addDays(day,-60)
+    if(!s.freq||s.status==='已结束'||s.status==='休更')continue
+    const final=finales[s.k]
+    const end=final&&final<=until&&!(manual['plan:'+s.k]?.resumeAfter>=final)?final:until
+    const stop=s.time&&s.time<'05:00'?addDays(end,1):end
+    const lower=from||addDays(day,-60)
     for(let d=lower>s.day?lower:addDays(s.day,1);d<=stop;d=addDays(d,1)){
       const w=new Date(d).getUTCDay(),days=(Date.parse(d)-Date.parse(s.day))/86400000
       if(s.freq==='weekdays'?w<2:s.freq==='mc'?w!==2||!d.startsWith('2027-01'):s.freq==='friday13'?w!==5||![1,3].includes(Math.ceil(+d.slice(-2)/7)):s.freq==='sunday'?w!==0||+d.slice(-2)>28:days%s.freq!==0)continue
@@ -149,7 +196,7 @@ export function programRows(existing,updates=[],day=today(),manual={},offAir={})
     const tag=a.time!==s?.time?'':a.k==='1095'?'月–金 24:00–24:07':a.k==='compass'?'月 27:00–27:30':a.k==='711'?'日 24:00–24:30':''
     const alias=a.k==='live'&&a.date==='2026-12-23'?'sc:20261223':radioId
     const rowId=alias&&Object.hasOwn(manual,alias)?alias:id
-    base.push({id:rowId,aliases:alias?[rowId===id?alias:id]:[],source:'program',title,short:s?.short||a.title,tags,program:a.k,
+    base.push({id:rowId,featured:!!a.featured,aliases:alias?[rowId===id?alias:id]:[],source:'program',title,short:s?.short||a.title,tags,program:programCode(a.k),
       guests:guestNames(a.guests??s?.guests),cast:a.cast,date:a.date,time:a.time,end,place:a.place||s?.place,info:a.info,link:a.link||s?.link,note:tag?'JST · '+tag:'',forecast:!!a.forecast})
   }
   return dedupe(base,manual)

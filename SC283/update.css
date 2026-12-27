@@ -52,11 +52,11 @@ dialog.config{width:min(94vw,700px)}
 .effectRow button[aria-pressed=false] svg{display:none}
 .effectRow button:hover{box-shadow:inset 0 0 0 1px #879ff2}
 #petals{overflow:hidden}
-#petals i{scale:var(--s);transform-origin:center}
-#petals i.snow{background:#fff;border-radius:50%;height:5px;width:5px;box-shadow:0 0 6px white;animation-name:flakes}
-#petals i.bubbles{width:26px;height:26px;border-radius:50%;top:104%;border:1px solid #e2fbff94;background:radial-gradient(circle at 30% 23%,#fff 0 4%,transparent 11%),radial-gradient(circle at 63% 74%,#e3f9ff75,transparent 48%);box-shadow:inset 2px 2px 6px #bee6ff88,inset -2px -2px 5px #fbbcff90;animation-name:rise}
-#petals i.glitter{top:var(--y);background:#fffad3;width:15px;height:19px;clip-path:polygon(50% 0,62% 37%,100% 50%,62% 61%,50% 100%,38% 61%,0 50%,38% 37%);animation-name:glow}
-#petals i.fireflies{top:var(--y);background:#fffab8;width:5px;height:5px;border-radius:50%;box-shadow:0 0 8px 3px #ffed82aa,0 0 16px 6px #ffe65950;animation-name:floatLight}
+:is(#petals,#fxPreview) i{scale:var(--s);transform-origin:center}
+:is(#petals,#fxPreview) i.snow{background:#fff;border-radius:50%;height:5px;width:5px;box-shadow:0 0 6px white;animation-name:flakes}
+:is(#petals,#fxPreview) i.bubbles{width:26px;height:26px;border-radius:50%;top:104%;border:1px solid #e2fbff94;background:radial-gradient(circle at 30% 23%,#fff 0 4%,transparent 11%),radial-gradient(circle at 63% 74%,#e3f9ff75,transparent 48%);box-shadow:inset 2px 2px 6px #bee6ff88,inset -2px -2px 5px #fbbcff90;animation-name:rise}
+:is(#petals,#fxPreview) i.glitter{top:var(--y);background:#fffad3;width:15px;height:19px;clip-path:polygon(50% 0,62% 37%,100% 50%,62% 61%,50% 100%,38% 61%,0 50%,38% 37%);animation-name:glow}
+:is(#petals,#fxPreview) i.fireflies{top:var(--y);background:#fffab8;width:5px;height:5px;border-radius:50%;box-shadow:0 0 8px 3px #ffed82aa,0 0 16px 6px #ffe65950;animation-name:floatLight}
 @keyframes flakes{0%{transform:translate(0,-6vh)}45%{transform:translate(var(--drift),46vh)}100%{transform:translate(0,115vh)}}
 @keyframes rise{0%{transform:translateY(0);opacity:0}12%,80%{opacity:.8}54%{transform:translate(var(--drift),-60vh)}100%{transform:translateY(-115vh);opacity:0}}
 @keyframes glow{0%,25%,100%{transform:rotate(0) scale(.1);opacity:0}57%{transform:rotate(90deg);opacity:1}}
@@ -131,4 +131,4 @@ dialog:has(.detail){width:min(94vw,675px)}
 .detail .casttags{display:grid;grid-template-columns:repeat(auto-fill,minmax(134px,1fr))}
 .detail .casttags span{height:36px;width:100%;gap:6px;padding-right:4px;white-space:nowrap}
 @media(max-width:500px){.detail .casttags span{font-size:12px}}
-@media(prefers-reduced-motion:reduce){#petals i{animation:none!important}}
+@media(prefers-reduced-motion:reduce){:is(#petals,#fxPreview) i{animation:none!important}}

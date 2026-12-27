@@ -58,6 +58,20 @@ export async function saveFile(root,p,blob){
   }
   throw Error()
 }
+async function pickRoot(root){
+  const selected=await showDirectoryPicker({id:'sc283-wallpapers',mode:'readwrite',...(root?{startIn:root}:{})})
+  let target=selected
+  if(selected.name==='SC283'){
+    try{target=await selected.getDirectoryHandle('Wallpapers')}catch{}
+  }
+  await rootHandle(target)
+  return target
+}
+export async function exportRoot(){
+  const root=await rootHandle()
+  if(root&&await root.requestPermission({mode:'readwrite'})==='granted')return root
+  return pickRoot(root)
+}
 export function bindExport(p,load){
   const save=$('saveOriginal'),show=$('showOriginal'),choose=$('chooseRoot'),line=$('wallLocation')
   const prefs=structuredClone(p),parts=folders(prefs)
@@ -70,13 +84,7 @@ export function bindExport(p,load){
   display()
   const ready=rootHandle().then(r=>{root=r;display()}).catch(()=>{})
   async function pick(){
-    const selected=await showDirectoryPicker({id:'sc283-wallpapers',mode:'readwrite',...(root?{startIn:root}:{})})
-    // Accept the extension root as well as its Wallpapers subfolder.
-    let target=selected
-    if(selected.name==='SC283'){
-      try{target=await selected.getDirectoryHandle('Wallpapers')}catch{}
-    }
-    await rootHandle(target);root=target;display()
+    root=await pickRoot(root);display()
   }
   function action(button,fn){
     button.onclick=async()=>{

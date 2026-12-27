@@ -1,7 +1,11 @@
+import {renderInto} from './markup.js'
+import {api} from './platform.js'
 import {tr,locale,lang} from './i18n.js'
 import {escape as esc} from './model.js'
 export const $=id=>document.getElementById(id)
 const paths={
+  expand:'M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5',
+  collapse:'M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5',
   calendar:'M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2M3 10h18M8 2v5m8-5v5M8 14h1m6 0h1m-8 4h1m6 0h1',
   layout:'M4 3h16q1 0 1 1v16q0 1-1 1H4q-1 0-1-1V4q0-1 1-1ZM3 9h18M10 9v12',
   settings:'M9 3l.6-1h4.8l.6 2 2 1 2-.5 2.4 4-1.4 2v3l1.4 2-2.4 4-2-.5-2 1-.6 2H9.6L9 20l-2-1-2 .5-2.4-4 1.4-2v-3l-1.4-2 2.4-4L7 5l2-1z M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0',
@@ -37,14 +41,14 @@ export function modal(title,inner,cls='') {
   const d=$('modal')
   if(d.contains($('toast')))document.body.append($('toast'))
   d.className=cls
-  d.innerHTML=`<header><h2>${esc(title)}</h2>${btn('close',tr('关闭'),'close')}</header>`+inner
+  renderInto(d,`<header><h2>${esc(title)}</h2>${btn('close',tr('关闭'),'close')}</header>`+inner)
   d.querySelector('[data-cmd=close]').onclick=()=>d.close()
   if(!d.open)d.showModal()
   d.scrollTop=0
   d.querySelector('[autofocus]')?.focus()
 }
-export const db=chrome.storage.local
-export const send=(type,id)=>chrome.runtime.sendMessage({type,id}).then(r=>{if(r?.error)throw Error(r.error);return r})
+export const db=api.storage.local
+export const send=(type,id)=>api.runtime.sendMessage({type,id}).then(r=>{if(r?.error)throw Error(r.error);return r})
 export function download(data,name,type='application/json'){
   const a=document.createElement('a')
   a.href=URL.createObjectURL(new Blob([data],{type}))

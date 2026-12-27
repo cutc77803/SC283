@@ -1,17 +1,48 @@
 import {cast} from './cast.js'
 
-const compact=s=>s.normalize('NFKC').replace(/\s+/g,'')
-const members=new Set(cast.map(c=>compact(c.name)))
+export const cleanText=s=>String(s??'').normalize('NFKC').replace(/[\u200b-\u200f\u2060\ufeff\ufe00-\ufe0f\u{e0100}-\u{e01ef}]/gu,'').replace(/\s+/gu,' ').trim()
+const compact=s=>cleanText(s).replace(/\s/g,'')
+export const nameKey=s=>compact(s).toLowerCase()
+const people=new Map(cast.map(c=>[c.id,c]))
+// Stable actor numbers handle renames. Normalized labels bridge older and non-Eventernote records.
+function roster(e){
+  const names=new Map()
+  const put=(label,id)=>{
+    const key=nameKey(label)
+    if(key&&!names.has(key))names.set(key,{key,id,label:cleanText(label)})
+  }
+  for(const id of e.cast||[]){
+    const p=people.get(id)
+    put(p?.name||id,p?.actor)
+  }
+  for(const label of e.guests||[])put(label,e.guestIds?.[nameKey(label)])
+  return [...names.values()]
+}
+export function lineupDelta(a,b){
+  const old=roster(a),now=roster(b)
+  const removed=old.filter(p=>!now.some(q=>p.key===q.key||p.id&&p.id===q.id))
+  const added=now.filter(p=>!old.some(q=>p.key===q.key||p.id&&p.id===q.id))
+  return {minus:removed.map(p=>p.label),plus:added.map(p=>p.label)}
+}
+const members=new Set(cast.map(c=>nameKey(c.name)))
 export function guestNames(value){
   const names=Array.isArray(value)?value:typeof value==='string'?value.split(/[、,，;；\n]+/):[]
   const result=new Map()
   for(const v of names){
     if(typeof v!=='string')continue
-    const name=v.trim().slice(0,100),key=compact(name)
+    const name=cleanText(v).slice(0,100),key=nameKey(name)
     if(key&&!members.has(key)&&!result.has(key))result.set(key,name)
     if(result.size>=500)break
   }
   return [...result.values()]
+}
+// Reconcile only redundant, explicit show labels, never arbitrary dates in a title.
+export function showTitle(e){
+  if(!(e.source==='community'||e.id?.startsWith('en:'))||!e.date||!e.time)return e.title
+  return e.title.replace(/(公演\s+)(\d{1,2})\/(\d{1,2})(\s+)(\d{1,2}:\d{2})$/, (whole,prefix,m,d,space,at)=>{
+    if(at.padStart(5,'0')!==e.time||+m===+e.date.slice(5,7)&&+d===+e.date.slice(8))return whole
+    return prefix+Number(e.date.slice(5,7))+'/'+Number(e.date.slice(8))+space+at
+  })
 }
 export function ordered(ids,selected){
   return [...new Set(ids)].sort((a,b)=>Number(selected.includes(b))-Number(selected.includes(a)))
@@ -48,6 +79,7 @@ function merge(a,b,manual){
   }
   if(!other.forecast&&other.source!=='clue'){
     row.cast=[...new Set([...first.cast,...other.cast])]
+    if(first.guestIds||other.guestIds)row.guestIds={...other.guestIds,...first.guestIds}
     row.guests=guestNames([...first.guests||[],...other.guests||[]])
   }
   return row

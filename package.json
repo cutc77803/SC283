@@ -1,0 +1,30 @@
+{
+  "devDependencies": {
+    "dompurify": "3.5.2",
+    "playwright": "^1.66.1",
+    "web-ext": "^10.10.0"
+  },
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "python tools/build.py",
+    "lint:ff": "node tools/lint-firefox.mjs",
+    "test": "node --test tests/*.test.js",
+    "test:announcements": "node tests/live-announcements.mjs",
+    "test:chrome": "node tests/chromium.mjs",
+    "test:firefox": "python tests/firefox.py",
+    "test:firefox:signed": "python tests/firefox.py --signed",
+    "build:chrome": "python tools/build.py --chrome-only",
+    "test:tracking": "node tests/chrome-tracking.mjs",
+    "test:live-calendar": "node tests/live-calendar.mjs",
+    "test:local": "node tests/chrome-local.mjs",
+    "test:upgrade": "node tests/chrome-upgrade.mjs",
+    "test:renewal": "node tests/chrome-renewal.mjs",
+    "test:unified": "node tests/chrome-unified.mjs",
+    "test:lifecycle": "node tests/chrome-lifecycle.mjs",
+    "test:load": "node tests/calendar-load.mjs",
+    "test:maintenance": "node tests/chrome-maintenance.mjs",
+    "test:bookmarks": "node tests/chrome-bookmarks.mjs",
+    "test:portable": "node tests/chrome-portable.mjs"
+  }
+}

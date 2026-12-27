@@ -1,6 +1,6 @@
-import {guestNames} from './lineup.js'
+import {guestNames,nameKey} from './lineup.js'
 import {tr,locale,lang} from './i18n.js'
-import {cast,profiles} from './cast.js'
+import {cast} from './cast.js'
 export const pad=n=>String(n).padStart(2,'0')
 export const dayStr=d=>d.toISOString().slice(0,10)
 export const today=(zone='jst')=>zone==='jst'?dayStr(new Date(Date.now()+32400000)):localDay(new Date())
@@ -16,7 +16,7 @@ export function escape(s) {
   return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))
 }
 export const normalize=s=>s.normalize('NFKC').replace(/\s/g,'')
-export const matching=s=>cast.filter(p=>normalize(s).includes(p.name)).map(p=>p.id)
+export const matching=s=>cast.filter(p=>nameKey(s).includes(nameKey(p.name))).map(p=>p.id)
 export function showEvent(e,zone) {
   if(!e.time||zone!=='local')return e
   const d=new Date(e.date+'T'+e.time+':00+09:00')
@@ -35,13 +35,26 @@ export function broadcast(event,zone='jst'){
   return {...e,date:late?addDays(e.date,-1):e.date,time:late?plus(e.time):e.time,
     end:e.end&&(late||e.end<e.time)?plus(e.end):e.end}
 }
+export function inputTime(raw,ending=false,minute,fallback=''){
+  const v=raw.trim().replace('：',':')
+  if(!v&&minute===undefined)return ''
+  if(v&&!/^\d{1,2}(?::?\d{2})?$/.test(v)&&!(minute&&/^\d{1,2}:/.test(v)))return raw
+  const digits=v.replace(':','')
+  const hour=v.includes(':')?v.split(':')[0]:digits.length>2?digits.slice(0,-2):digits
+  const text=pad(hour||fallback)+':'+(minute??(digits.length>2?digits.slice(-2):'00'))
+  return (ending?isAirEnd(text):isAirTime(text))?text:raw
+}
 export function validHours(start,end){
   if(!start)return !end
   if(!isAirTime(start))return false
   if(!end)return true
   if(!isAirEnd(end))return false
   const minutes=t=>Number(t.slice(0,2))*60+Number(t.slice(3))
-  return end<'24:00'||end>=start&&minutes(end)-minutes(start)<1440
+  const from=minutes(start)
+  let to=minutes(end)
+  if(to<from&&to<1440)to+=1440
+  // Broadcast hours already carry their day offset. Never wrap twice.
+  return to>from&&to-from<1440&&!(from<300&&to>=1440)
 }
 export function civil(v){
   if(!v.time)return {...v,time:'',end:''}
@@ -52,41 +65,33 @@ export function visibleEvents(raw,manual={},ids=cast.map(p=>p.id),zone='jst',pri
   const rows={...Object.fromEntries(raw.map(e=>[e.id,e])),...manual}
   return Object.values(rows).filter(e=>e&&(!primary||!['community','clue'].includes(e.source))&&
     (!e.cast.length||e.cast.some(id=>ids.includes(id))))
-    .map(e=>broadcast(e,zone)).sort((a,b)=>(a.date+(a.celebrant?'0':'1'+(a.time||'99'))).localeCompare(b.date+(b.celebrant?'0':'1'+(b.time||'99')))||a.id.localeCompare(b.id))
+    .map(e=>broadcast(e,zone)).sort((a,b)=>(a.date+(a.allDay?'0':'1'+(a.time||'99'))).localeCompare(b.date+(b.allDay?'0':'1'+(b.time||'99')))||a.id.localeCompare(b.id))
+}
+// Always count from the civil JST record, before display zone or broadcast-day shifts.
+export function countdown(e,now=Date.now()){
+  if(!e?.time||e.allDay)return ''
+  const start=Date.parse(e.date+'T'+e.time+':00+09:00')
+  const end=e.end?Date.parse((e.end<e.time?addDays(e.date,1):e.date)+'T'+e.end+':00+09:00'):start+60000
+  if(now>=end)return null
+  if(now>=start)return e.end?tr('进行中'):tr('刚刚开始')
+  const minutes=Math.ceil((start-now)/60000)
+  const unit=lang==='en'?['d','h','m']:lang==='ja'?['日','時間','分']:['天','小时','分']
+  const duration=minutes>=1440?Math.floor(minutes/1440)+unit[0]+Math.floor(minutes%1440/60)+unit[1]:
+    (minutes>=60?Math.floor(minutes/60)+unit[1]:'')+minutes%60+unit[2]
+  return tr('还有 {time}').replace('{time}',duration)
 }
 export const timeLabel=e=>!e.time?(e.allDay?tr('全天'):tr('时间待定')):e.time+(e.end?' – '+(e.end<e.time?tr('次日')+' ':'')+e.end:'')
-export const labels={official:tr('官方公告'),radio:tr('广播节目表'),community:'Eventernote',personal:tr('个人日程'),edit:tr('本地修改'),shared:tr('共享日历'),clue:tr('动态线索')}
+export const labels={official:tr('官方公告'),radio:tr('广播节目表'),community:'Eventernote',personal:tr('个人日程'),edit:tr('本地修改'),shared:tr('本地文件'),clue:tr('动态线索')}
 export function parseShared(doc) {
   if(!Array.isArray(doc.events)||doc.events.length>3000)throw Error(tr('请提供包含 events 数组的文件'))
   const unique=new Set()
   return doc.events.map((e,i)=>{
     const ids=cast.filter(p=>e.cast?.includes(p.id)||e.cast?.includes(p.name)).map(p=>p.id)
     if(!/^[\w.-]{1,90}$/.test(e.id||'')||unique.has(e.id)||!isDay(e.date)||typeof e.title!=='string'||!e.title.trim()||
-      !Array.isArray(e.cast)||e.cast.length!==ids.length||!validHours(e.time,e.end)||
-      (e.link&&!url(e.link)))throw Error(tr('共享日历第')+' '+(i+1)+' '+tr('条格式有误'))
+      !Array.isArray(e.cast)||e.cast.length!==ids.length||!validHours(e.time,e.end)||e.allDay&&!!e.time||
+      (e.link&&!url(e.link)))throw Error(tr('日历文件第')+' '+(i+1)+' '+tr('条格式有误'))
     unique.add(e.id)
     return {id:'shared:'+e.id,title:e.title.slice(0,250),...civil({date:e.date,time:e.time,end:e.end}),cast:ids,guests:guestNames(e.guests),cancelled:e.cancelled===true||e.status==='cancelled',source:'shared',short:String(e.short||'').slice(0,48),tags:typeof e.tags==='string'?e.tags.slice(0,300):undefined,
       place:String(e.place||'').slice(0,200),note:String(e.note||'').slice(0,2000),link:url(e.link),allDay:!!e.allDay}
   })
-}
-export const toSource=t=>profiles.find(p=>p.handle.toLowerCase()===String(t).toLowerCase())
-export const sortTweets=(a,b)=>b.id.length-a.id.length||b.id.localeCompare(a.id)
-export function tweet(raw,member) {
-  const id=String(raw?.id),p=toSource(member||raw.member)
-  const time=Date.parse(raw.created_at)
-  if(!p||!/^\d{12,22}$/.test(id)||!Number.isFinite(time)||time>Date.now()+3600000||typeof raw.text!=='string')return
-  const files=Array.isArray(raw.media)?raw.media:(raw.media?.photos||[]).map(m=>m.url)
-  const media=files.filter(m=>typeof m==='string'&&/^https:\/\/pbs\.twimg\.com\//.test(m)).slice(0,4)
-  return {id,member:p.id,time,text:raw.text.slice(0,5000),media,author:/^\w{1,15}$/.test(raw.source_user||'')?raw.source_user:p.handle}
-}
-export function combine(old,list) {
-  const next={...old}
-  for(const p of profiles) {
-    const updates=list.filter(t=>t&&t.member===p.id)
-    if(updates.length)next[p.id]=[...new Map([...(old[p.id]||[]),...updates].map(t=>[t.id,t])).values()].sort(sortTweets).slice(0,35)
-  }
-  return next
-}
-export function isUnread(first,read) {
-  return !!(first&&read&&sortTweets(first,{id:read})<0)
 }

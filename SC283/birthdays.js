@@ -78,6 +78,7 @@ export function birthdays(year){
     const date=year+'-'+p.day
     const label=lang==='ja'?p.name+'の誕生日':lang==='en'?p.name+'’s birthday':p.name+'的生日'
     return {id:'birthday:'+date+':'+p.name,source:'birthday',date,time:'',allDay:true,
+      program:'annual_'+[...p.name].map(c=>c.codePointAt(0).toString(36)).join('_'),
       title:label,short:'🎂 '+p.name,celebrant:p.name,voice:p.actor,cast:p.id?[p.id]:[]}
   })
 }

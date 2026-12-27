@@ -1,0 +1,8 @@
+node_modules/
+.work/
+dist/
+*.tmp
+web-ext-artifacts/
+__pycache__/
+# Separate Sites source repository
+sc283-calendar/

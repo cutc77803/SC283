@@ -38,7 +38,7 @@ small,.help{font-size:12px;color:#78859e}
 #wall{background:#1e3053 center/cover no-repeat}
 #shade{background:#061438;opacity:var(--first-shade,.16)}
 #desk{color:white;background:linear-gradient(90deg,#111d4228,transparent 66%),linear-gradient(0deg,#131b3938,transparent 26%)}
-#petals i{position:absolute;top:-25px;width:11px;height:17px;background:linear-gradient(30deg,#f5b6c8,#fff1f6);opacity:.86;border-radius:85% 0 74% 28%;animation:drift linear infinite}
+:is(#petals,#fxPreview) i{position:absolute;top:-25px;width:11px;height:17px;background:linear-gradient(30deg,#f5b6c8,#fff1f6);opacity:.86;border-radius:85% 0 74% 28%;animation:drift linear infinite}
 @keyframes drift{0%{transform:translate(0,0)}45%{transform:translate(-60px,47vh) rotate(180deg) rotateY(140deg)}100%{transform:translate(50px,110vh) rotate(410deg) rotateY(240deg)}}
 .widget{position:absolute;pointer-events:auto;container-type:size}
 #brand{width:clamp(133px,12vw,205px);height:10vh;top:3.8vh;left:9vw}

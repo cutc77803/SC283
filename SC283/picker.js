@@ -1,4 +1,5 @@
-import {pad,isAirTime,isAirEnd,today} from './model.js'
+import {renderInto} from './markup.js'
+import {pad,inputTime,today} from './model.js'
 import {icon,btn} from './ui.js'
 import {tr,locale} from './i18n.js'
 const monthText=(d,style='short')=>new Intl.DateTimeFormat(locale,{month:style,timeZone:'UTC'}).format(new Date(d))
@@ -12,13 +13,13 @@ export function pickDate(anchor,date,withDay,onPick){
   document.body.append(popup)
   function render(){
     const first=year+'-'+pad(month)+'-01',start=new Date(first).getUTCDay(),length=new Date(Date.UTC(year,month,0)).getUTCDate()
-    popup.innerHTML=`<div class="yearRow">${btn('yearBack',tr('上一年'),'left')}<strong>${year}</strong>${btn('yearNext',tr('下一年'),'right')}</div>
+    renderInto(popup,`<div class="yearRow">${btn('yearBack',tr('上一年'),'left')}<strong>${year}</strong>${btn('yearNext',tr('下一年'),'right')}</div>
       <div class="months">${Array.from({length:12},(_,i)=>`<button type="button" data-month="${i+1}" aria-pressed="${i+1===month}">${monthText(year+'-'+pad(i+1)+'-01')}</button>`).join('')}</div>
       ${withDay?`<div class="dates">${weekdayNames.map(n=>`<small>${n}</small>`).join('')}${Array.from({length},(_,i)=>{
         const d=first.slice(0,8)+pad(i+1)
         return `<button data-date="${d}" type="button" aria-pressed="${d===date}" ${!i?'style="grid-column:'+(start+1)+'"':''}>${i+1}</button>`
       }).join('')}</div>`:''}
-      <div class="row">${btn('current',tr('今天'),'','text',tr('今天'))}<span class="spacer"></span>${btn('dismiss',tr('取消'),'','text',tr('取消'))}</div>`
+      <div class="row">${btn('current',tr('今天'),'','text',tr('今天'))}<span class="spacer"></span>${btn('dismiss',tr('取消'),'','text',tr('取消'))}</div>`)
     const r=anchor.getBoundingClientRect(),box=popup.getBoundingClientRect()
     popup.style.left=Math.max(6,Math.min(innerWidth-box.width-6,r.left+r.width/2-box.width/2))+'px'
     popup.style.top=Math.max(6,Math.min(innerHeight-box.height-6,r.bottom+8))+'px'
@@ -49,25 +50,18 @@ export function pickDate(anchor,date,withDay,onPick){
 export function timeField(key,name,value){
   return `<div class="timeField"><label for="t-${key}">${name}</label><div>
     <input autocomplete="off" id="t-${key}" name="${key}" placeholder="HH:mm" value="${value||''}" maxlength="5" inputmode="numeric">
-    <button type="button" data-min="00" title="Alt + 0">:00</button><button type="button" data-min="30" title="Alt + 3">:30</button>
+    <button type="button" data-min="00">:00</button><button type="button" data-min="30">:30</button>
   </div></div>`
 }
 export function connectTimes(form){
   for(const field of form.querySelectorAll('.timeField')){
     const input=field.querySelector('input')
     const fix=minute=>{
-      const v=input.value.trim().replace('：',':')
-      const digits=v.replace(':','')
-      const hour=v.includes(':')?v.split(':')[0]:digits.length>2?digits.slice(0,-2):digits
-      const fallback=form.elements.time.value.split(':')[0]||new Date(Date.now()+32400000).getUTCHours()
-      if(!v&&minute===undefined)return
-      if(v&&!/^\d{1,2}(?::?\d{2})?$/.test(v)&&!(minute&&/^\d{1,2}:/.test(v)))return
-      const text=pad(hour||fallback)+':'+(minute??(digits.length>2?digits.slice(-2):'00'))
-      if(input.name==='end'?isAirEnd(text):isAirTime(text))input.value=text
+      const fallback=inputTime(form.elements.time.value).split(':')[0]||new Date(Date.now()+32400000).getUTCHours()
+      input.value=inputTime(input.value,input.name==='end',minute,fallback)
     }
     input.onblur=()=>fix()
     input.onkeydown=e=>{
-      if(e.altKey&&['0','3'].includes(e.key)){e.preventDefault();fix(e.key==='0'?'00':'30')}
       if(e.key==='Enter')fix()
     }
     field.querySelectorAll('button').forEach(b=>b.onclick=()=>{fix(b.dataset.min);input.focus();input.select()})

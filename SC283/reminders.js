@@ -1,7 +1,12 @@
+import {blocked} from './airing.js'
+import {renderInto} from './markup.js'
 import {tr} from './i18n.js'
 import {person,cast} from './cast.js'
-import {broadcast,escape as h,timeLabel} from './model.js'
-import {modal,$,db,btn,icon,fmt} from './ui.js'
+import {broadcast,escape as h,timeLabel,url} from './model.js'
+import {modal,$,db,btn,icon,fmt,toast} from './ui.js'
+import {isPlayer} from './track.js'
+import {cleanNotice} from './changes.js'
+import {lineupDelta} from './lineup.js'
 import {jumpTo} from './calendar.js'
 
 const panel=document.createElement('aside')
@@ -32,9 +37,20 @@ function position(){
 new ResizeObserver(position).observe(panel)
 window.addEventListener('resize',position)
 
+function notices(state){
+  return Object.entries(state).flatMap(([key,value])=>{
+    if(!key.startsWith('notice:'))return []
+    const v=cleanNotice(value)
+    return v?[[key,v]]:[]
+  })
+}
 export function remind(state){
-  const ids=state.filter??cast.map(c=>c.id)
-  const rows=Object.entries(state).filter(([key,v])=>key.startsWith('notice:')&&!v?.dismissed&&v?.relevant?.some(id=>ids.includes(id)))
+  const ids=state.prefs.alerts==='off'?[]:state.prefs.alerts==='all'?cast.map(c=>c.id):state.prefs.following??cast.map(c=>c.id)
+  const rows=notices(state).filter(([key,v])=>{
+    const e=v.after||v.before
+    if(state.manual?.[e.id]===null||blocked(state.manual,e))return false
+    return !v?.dismissed&&v?.relevant?.some(id=>ids.includes(id))
+  })
     .sort((a,b)=>b[1].at-a[1].at)
   const stampKey=JSON.stringify([ids,state.zone,rows.map(([key])=>key)])
   if(last===stampKey){requestAnimationFrame(position);return}
@@ -44,14 +60,16 @@ export function remind(state){
   if(!rows.length)return
   panel.classList.toggle('mini',folded)
   const html=entries(rows,ids,state)
-  panel.innerHTML='<div class="noticeHead" title="'+fmt(rows[0][1].at)+'">'+icon('calendar',18)+'<b>'+tr('日历更新')+'</b><small>'+rows.length+'</small>'+btn('fold',tr(folded?'展开':'收起'),folded?'down':'up')+btn('dismiss',tr('关闭提醒'),'close')+'</div><div class="notices">'+html.join('')+'</div>'
+  renderInto(panel,'<div class="noticeHead" title="'+fmt(rows[0][1].at)+'">'+icon('calendar',18)+'<b>'+tr('日历更新')+'</b><small>'+rows.length+'</small>'+btn('fold',tr(folded?'展开':'收起'),folded?'down':'up')+btn('dismiss',tr('关闭提醒'),'close')+'</div><div class="notices">'+html.join('')+'</div>')
   panel.onclick=async ev=>{
     const b=ev.target.closest('button,article')
     if(!b)return
     if(b.dataset.cmd==='dismiss'){
       const keys=displayed.slice()
-      await db.set(Object.fromEntries(keys.map(k=>[k,{...state[k],dismissed:true}])))
-      const old=Object.entries(await db.get(null)).filter(([k,v])=>k.startsWith('notice:')&&v?.dismissed)
+      try{await db.set(Object.fromEntries(keys.map(k=>[k,{...state[k],dismissed:true}])))}
+      catch{return toast(tr('保存失败，请重试'))}
+      const noticeKeys=Object.keys(state).filter(k=>k.startsWith('notice:'))
+      const old=Object.entries(await db.get(noticeKeys)).filter(([,v])=>v?.dismissed)
         .sort((a,b)=>b[1].at-a[1].at).slice(300)
       if(old.length)await db.remove(old.map(([k])=>k))
       return
@@ -68,9 +86,9 @@ export function remind(state){
 }
 function entries(rows,ids,state,history=false){
   return rows.map(([key,v],i)=>{
-    const {before:a,after:b,kind,fields}=v,e=b||a
+    const {before:a,after:b,kind,fields=[]}=v,e=b||a
     const selected=history?v.relevant:v.relevant.filter(id=>ids.includes(id))
-    const label={cancel:'场次取消',removed:'已撤下',new:'新增',edit:'内容更新'}[kind]
+    const label={cancel:'场次取消',postponed:'延期待定',resumed:'恢复排期',removed:'已撤下',new:'新增',edit:'内容更新'}[kind]
     const diff=(title,old,now)=>'<div class="delta">'+tr(title)+' · <s>'+h(old||tr('尚未公布'))+'</s> → '+h(now||tr('尚未公布'))+'</div>'
     const changes=[]
     if(fields.includes('time')){
@@ -81,9 +99,20 @@ function entries(rows,ids,state,history=false){
     else changes.push('<div class="delta">'+h(stamp(e,state.zone))+'</div>')
     if(fields.includes('place'))changes.push(diff('地点调整',a.place,b.place))
     if(fields.includes('cast')){
-      const delta=(left,right)=>[names(left.cast.filter(id=>!right.cast.includes(id))),...(left.guests||[]).filter(n=>!right.guests?.includes(n))].filter(Boolean).join('、')
-      const minus=delta(a,b),plus=delta(b,a)
+      const delta=lineupDelta(a,b)
+      const minus=delta.minus.join('、'),plus=delta.plus.join('、')
       changes.push('<div class="delta">'+tr('嘉宾调整')+' · '+h([minus?'− '+minus:'',plus?'+ '+plus:''].filter(Boolean).join('　'))+'</div>')
+    }
+    if(fields.includes('note'))changes.push(diff('备注',a.note,b.note))
+    if(fields.includes('link')){
+      const brief=u=>{
+        if(!url(u))return ''
+        const link=new URL(url(u))
+        const id=link.searchParams.get('v')||link.pathname.split('/').filter(Boolean).pop()
+        return link.hostname.replace(/^www\./,'')+(id&&isPlayer(u)?' / '+id:'')
+      }
+      if(isPlayer(b.link))changes.push(diff('直播链接',isPlayer(a.link)?brief(a.link):'',brief(b.link)))
+      else changes.push(diff('活动链接',a.link,b.link))
     }
     if(fields.includes('title'))changes.push('<div class="delta"><s>'+h(a.title)+'</s></div>')
     if(!a&&b.place)changes.push('<div class="delta">'+h(b.place)+'</div>')
@@ -93,7 +122,7 @@ function entries(rows,ids,state,history=false){
   })
 }
 export function historyView(state){
-  const rows=Object.entries(state).filter(([k,v])=>k.startsWith('notice:')&&(v?.after||v?.before))
+  const rows=notices(state)
     .sort((a,b)=>b[1].at-a[1].at)
   const content=entries(rows,[],state,true).join('')||'<p class="empty">'+tr('暂无变更记录')+'</p>'
   modal(tr('变更历史'),'<div class="reading log">'+content+'</div>','calendarLog')

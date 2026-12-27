@@ -1,6 +1,7 @@
-import {guestNames,dedupe} from './lineup.js'
+import {entriesOf} from './social.js'
+import {guestNames,dedupe,nameKey} from './lineup.js'
 import {cast,official} from './cast.js'
-import {isDay,isTime,isAirTime,civil,matching,addDays,today,pad,tweet,dayStr,url} from './model.js'
+import {isDay,isTime,isAirTime,civil,matching,addDays,today,pad,dayStr,url} from './model.js'
 export const livePages=[
   {key:'sc9',title:'SHINY COLORS 10-1th LIVE つまりは光、そして踊り場',url:'https://idolmaster-official.jp/live_event/shinycolors_9th/',venue:'東京体育館',en:['505006','505008']},
   {key:'ss',title:'SideM × SHINY COLORS SPARKLE SHOWDOWN',url:'https://idolmaster-official.jp/live_event/sidem_shinycolors_ss/information/',castUrl:'https://idolmaster-official.jp/live_event/sidem_shinycolors_ss/cast/',venue:'横浜アリーナ',en:['492564','492566']}
@@ -30,7 +31,7 @@ export const lantis='https://shinycolors.lantis.jp/event/'
 export const enBase='https://www.eventernote.com'
 export const actorUrl=p=>enBase+'/actors/'+encodeURIComponent(p.name)+'/'+p.actor+'/events'
 const entities={amp:'&',quot:'"',apos:"'",lt:'<',gt:'>',nbsp:' '}
-function plain(s='') {
+export function plain(s='') {
   return s.replace(/<[^>]*>/g,' ').replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi,(full,k)=>{
     if(k[0]!=='#')return entities[k]||full
     const c=Number(k.slice(1).replace(/^x/i,'0x'))
@@ -68,21 +69,26 @@ export function parseLantis(html) {
   return result
 }
 export function parseActor(s,p) {
-  if(!plain(s.match(/<title>(.*?)<\/title>/)?.[1]).includes(p.name))throw Error('声优页无法核对')
+  if(!nameKey(plain(s.match(/<title>(.*?)<\/title>/)?.[1])).includes(nameKey(p.name)))throw Error('声优页无法核对')
   const items=[]
   for(const part of s.split('<div class="date">').slice(1)){
     const date=part.match(/class="day\d">(\d{4}-\d\d-\d\d)/)?.[1]
     const match=part.match(/<h4><a href="\/events\/(\d+)">([\s\S]*?)<\/a>/)
-    if(!match||!isDay(date))continue
+    if(!match||!isDay(date)){if(part.includes('/events/'))throw Error('活动列表不完整');continue}
     const [,number,title]=match
     const place=plain(part.match(/<div class="place">([\s\S]*?)<\/div>/)?.[1]).replace(/^会場:\s*(!_)*/,'')
     const text=plain(part.match(/<span class="s">([^<]*)/)?.[1])
     const hm=k=>{const t=text.match(new RegExp(k+'\\s*(\\d{1,2}:\\d\\d)'))?.[1]?.padStart(5,'0');return isAirTime(t)?t:''}
     const time=hm('開演'),end=hm('終演'),door=hm('開場')
-    const ids=cast.filter(c=>p.id===c.id||part.includes('/'+c.actor+'">'+c.name+'</a>')).map(c=>c.id)
     const actorList=part.match(/<div class="actor">([\s\S]*?)<\/div>/)?.[1]||''
-    const guests=guestNames([...actorList.matchAll(/<a href="\/actors\/[^"]+\/\d+">([^<]+)<\/a>/g)].map(m=>plain(m[1])).filter(name=>!['アイドルマスターシャイニーカラーズ','アイドルマスターSideM',...cast.map(p=>p.unit.replace('’',"'"))].includes(name)))
-    items.push({guests,id:'en:'+number,source:'community',title:plain(title),place,cast:ids,...civil({date,time,end:time?end:''}),link:enBase+'/events/'+number,
+    const actors=[...actorList.matchAll(/<a\b[^>]*href="\/actors\/[^"]+\/(\d+)"[^>]*>([\s\S]*?)<\/a>/g)].map(m=>({id:m[1],name:plain(m[2])}))
+    if(!actors.length||!actors.some(a=>a.id===p.actor))throw Error('出演名单不完整')
+    const ids=cast.filter(c=>actors.some(a=>a.id===c.actor)).map(c=>c.id)
+    const ignore=['アイドルマスターシャイニーカラーズ','アイドルマスターSideM',...cast.map(p=>p.unit.replace('’',"'"))].map(nameKey)
+    const others=actors.filter(a=>!cast.some(c=>c.actor===a.id)&&!ignore.includes(nameKey(a.name)))
+    const guests=guestNames(others.map(a=>a.name))
+    const guestIds=Object.fromEntries(others.map(a=>[nameKey(a.name),a.id]))
+    items.push({guests,guestIds,id:'en:'+number,source:'community',title:plain(title),place,cast:ids,...civil({date,time,end:time?end:''}),link:enBase+'/events/'+number,
       note:door?'入场 '+door+'（日本时间）':''})
   }
   if(!items.length)throw Error('无法读取活动列表')
@@ -96,30 +102,28 @@ export function mergeEvents(sets,prev=[],since=addDays(today(),-90)) {
     if(!e||e.date<since)continue
     if(e.source==='community'&&items.get(e.id)?.source==='official')continue
     const old=merged.get(e.id)
-    merged.set(e.id,old?{...e,guests:guestNames([...old.guests||[],...e.guests||[]]),cast:[...new Set([...old.cast,...e.cast])]}:e)
+    merged.set(e.id,old?{...e,guestIds:{...old.guestIds,...e.guestIds},guests:guestNames([...old.guests||[],...e.guests||[]]),cast:[...new Set([...old.cast,...e.cast])]}:e)
   }
-  for(const [id,e] of merged)items.set(id,e)
+  for(const [id,e] of merged){
+    const previous=items.get(id)
+    items.set(id,!e.info&&previous?.info?{...e,info:previous.info}:e)
+  }
   for(const plan of livePages)plan.en.forEach((en,i)=>{const main=items.get(plan.key+':'+(i+1)),extra=items.get('en:'+en)
-    if(main&&extra){main.guests??=extra.guests;items.delete(extra.id)}})
+    if(main&&extra){items.set(main.id,{...main,guests:main.guests??extra.guests,aliases:[...new Set([...(main.aliases||[]),extra.id])]});items.delete(extra.id)}})
   const primaries=[...items.values()].filter(e=>e.source==='official')
   return dedupe([...items.values()].filter(e=>e.source!=='community'||!primaries.some(a=>a.date===e.date&&a.time===e.time&&a.cast.some(id=>e.cast.includes(id))&&
     (e.title.includes('SPARKLE SHOWDOWN')||e.title.includes('つまりは光')||(a.id.startsWith('lantis:')&&e.title.includes('発売記念'))))))
 }
 export function replyIds(html,profile=official) {
-  const data=JSON.parse(html.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]+?)<\/script>/)?.[1]||'{}')
-  const entries=data.props?.pageProps?.pageData?.timeline?.entry||[]
-  return [...new Set(entries.filter(t=>t.replyMentions?.[0]?.toLowerCase()===profile.handle.toLowerCase()&&/^\d{15,21}$/.test(t.inReplyTo)).map(t=>t.inReplyTo))]
-}
-export function original(body,profile=official) {
-  const raw=body?.tweet
-  if(raw?.author?.screen_name?.toLowerCase()===profile.handle.toLowerCase())return tweet(raw,profile.handle)
+  const entries=entriesOf(html)
+  return [...new Set(entries.filter(t=>Array.isArray(t.replyMentions)&&t.replyMentions.some(name=>String(name).toLowerCase()===profile.handle.toLowerCase())&&/^\d{15,21}$/.test(t.inReplyTo)).map(t=>t.inReplyTo))]
 }
 // These are opt-in leads. Never infer an appearance from ticket deadlines or quoted posts.
 export function leads(feeds) {
   const out=[]
   for(const p of [...cast,official])for(const t of feeds[p.id]||[]){
     const s=t.text.split(/[\w ]*\(@[\w]+\)/)[0].normalize('NFKC')
-    if(t.author.toLowerCase()!==p.handle.toLowerCase()||!/出演|ゲスト|生配信|生放送|登壇|開演/.test(s)||/中止|延期|見送り|休演|欠席|締切|発売開始|抽選|受付期間/.test(s))continue
+    if(t.repostBy||t.author.toLowerCase()!==p.handle.toLowerCase()||!/出演|ゲスト|生配信|生放送|登壇|開演/.test(s)||/中止|延期|見送り|休演|欠席|締切|発売開始|抽選|受付期間|まで|視聴期限|販売開始|アーカイブ|開場/.test(s))continue
     const matches=[...s.matchAll(/(?:(20\d\d)年)?(\d{1,2})(?:月|\/)(\d{1,2})日?(?:\(.{1,3}?\)|[月火水木金土日]曜日)?\s*(?:開演|放送|配信|から)?\s*(\d{1,2})(?::(\d\d)|時(?:(\d\d)分)?)/g)]
     if(matches.length!==1)continue
     const [,y,m,d,h,mi,mm]=matches[0],post=dayStr(new Date(t.time+32400000))

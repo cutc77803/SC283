@@ -1,0 +1,100 @@
+#fxPreview{position:absolute;inset:0 auto auto 0;width:100vw;height:100vh;transform-origin:top left;pointer-events:none;overflow:hidden}
+.fxLevels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:6px 20px}
+.fxLevels:has(.fxLine:not([hidden])){margin-top:10px;background:#f4f7ff;border-radius:12px;padding:9px 13px}
+.fxLevels .fxLine:not([hidden]){display:grid;align-items:center;grid-template-columns:minmax(4.5em,auto) minmax(40px,1fr) 68px;gap:9px;font-size:13px;color:#495d87}
+.fxLevels input[type=range]{width:100%;min-width:0;margin:0}
+.fxLevels .editPercent{color:#4764b6}
+ .fxLevels .editPercent input[type=number]{width:50px}
+ @media(max-height:765px){.fxLevels:has(.fxLine:not([hidden])){row-gap:3px;padding-block:5px}}
+ @media(max-width:370px){.fxLevels .fxLine:not([hidden]){grid-template-columns:1fr 1fr 58px;gap:3px}}
+.pinIcons #pinUpload,.pinIcons #pinAuto{width:clamp(100px,29vw,145px);height:40px;display:inline-flex;align-items:center;justify-content:center;padding:0 5px;font-size:14px;border-radius:12px}
+@media(max-width:445px){.pinIcons{display:grid;grid-template-columns:40px 1fr 1fr;gap:6px}.pinIcons #pinUpload,.pinIcons #pinAuto{width:100%;font-size:12px}.pinIcons #pinPreview{width:38px;height:38px}}
+:is(#petals,#fxPreview) i.confetti{
+ width:8px;height:15px;border-radius:1px;background:linear-gradient(115deg,#ffffffad,transparent 52%,#ffffff40),var(--tint);animation-name:confettiFall}
+:is(#petals,#fxPreview) i.confetti:nth-child(3n){width:13px;height:6px;animation-direction:normal;rotate:-25deg}
+@keyframes confettiFall{
+ 0%{transform:translate(0,-6vh) rotate(0deg) rotateX(0deg)}
+ 25%{transform:translate(var(--drift),26vh) rotate(135deg) rotateX(290deg)}
+ 50%{transform:translate(-32px,53vh) rotate(215deg) rotateX(540deg)}
+ 76%{transform:translate(var(--drift),81vh) rotate(385deg) rotateX(850deg)}
+ 100%{transform:translate(30px,115vh) rotate(510deg) rotateX(1080deg)}}
+:is(#petals,#fxPreview) i.bokeh{
+ top:var(--y);width:84px;height:84px;border-radius:50%;background:radial-gradient(circle closest-side,#ffffff3d 0%,var(--tint) 84%,transparent);
+ animation-name:haze}
+@keyframes haze{
+ 0%,100%{opacity:0;transform:translate(0,75px) scale(.55)}
+ 37%{opacity:.32;transform:translate(var(--drift),0) scale(1)}
+ 83%{opacity:0;transform:translate(0,-115px) scale(1.4)}}
+ :is(#petals,#fxPreview) i.feather{
+ top:-150px;border-radius:0;background:transparent center/contain no-repeat;
+ animation:plumeDescent linear infinite,plumeTurn ease-in-out infinite;
+ scale:var(--mirror) 1;opacity:var(--alpha)
+}
+@keyframes plumeDescent{
+ from{translate:0 0}to{translate:0 calc(100vh + 300px)}
+}
+@keyframes plumeTurn{
+ 0%,100%{transform:translate3d(calc(-.54 * var(--swing)),0,0) rotate(calc(var(--angle) + 31deg)) rotateY(15deg)}
+ 24%{transform:translate3d(0,-9px,0) rotate(calc(var(--angle) - 7deg)) rotateY(53deg)}
+ 51%{transform:translate3d(calc(.55 * var(--swing)),1px,0) rotate(calc(var(--angle) - 43deg)) rotateY(9deg)}
+ 76%{transform:translate3d(0,7px,0) rotate(calc(var(--angle) - 4deg)) rotateY(-38deg)}
+}
+
+/* Sunlit ice. Tiny, diffuse grains drift continuously while individual
+   reflections come into view for only a fraction of the descent. */
+:is(#petals,#fxPreview) i.diamondDust{
+ top:var(--y);width:2px;height:2px;border-radius:50%;background:#fff;
+ box-shadow:0 0 2px 1px var(--ice),0 0 6px 1px var(--ice);
+ animation-name:iceFall;animation-timing-function:linear
+}
+:is(#petals,#fxPreview) i.diamondDust.far{
+ background:var(--ice);
+ box-shadow:0 0 3px var(--ice),var(--dx) var(--dy) 1px #edfbffb0,calc(-.6 * var(--dx)) calc(-1.3 * var(--dy)) 1px #fff9
+}
+:is(#petals,#fxPreview) i.diamondDust.near{
+ width:3px;height:3px;background:#ffffffdc;box-shadow:0 0 4px 2px var(--ice),0 0 12px 3px var(--ice)
+}
+:is(#petals,#fxPreview) i.diamondDust:not(.far)::after{
+ content:"";position:absolute;left:50%;top:50%;width:28px;height:28px;
+ margin:-14px;rotate:var(--tilt);
+ background:radial-gradient(ellipse 49% 4% at center,#fff 7%,var(--ice) 43%,transparent 100%),
+ radial-gradient(ellipse 4% 47% at center,#fff 9%,var(--ice) 48%,transparent 100%),
+ radial-gradient(circle closest-side,#fff 4%,var(--ice) 21%,transparent 88%);
+ animation:iceFlash var(--period) ease-in-out var(--phase) infinite;
+ animation-play-state:inherit
+}
+#fxPreview i.diamondDust{scale:calc(var(--s) * 1.8)}
+@keyframes iceFall{
+ 0%{transform:translate3d(-22px,-11vh,0);opacity:0}
+ 16%{transform:translate3d(-17px,-7.3vh,0);opacity:.54}
+ 40%{transform:translate3d(var(--wind),-2.5vh,0);opacity:.94}
+ 67%{transform:translate3d(calc(var(--wind) + 7px),3.4vh,0);opacity:.67}
+ 79%{transform:translate3d(15px,6.3vh,0);opacity:.87}
+ 100%{transform:translate3d(24px,11vh,0);opacity:0}
+}
+@keyframes iceFlash{
+ 0%,17%,37%,68%,85%,100%{opacity:0;transform:scale(.18)}
+ 24%{opacity:.52;transform:scale(.48)}
+ 27%{opacity:1;transform:scale(1)}
+ 31%{opacity:.32;transform:scale(.57)}
+ 74%{opacity:.7;transform:scale(.52)}
+}
+
+:is(#petals,#fxPreview) canvas{pointer-events:none}
+@media(prefers-reduced-motion:reduce){#fxPreview,#petals{display:none}}
+.config .effectRow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.config .effectRow button{padding:7px 3px;font-size:14px;min-height:35px}
+.config .effectRow button:lang(en){font-size:13px}
+@media(max-width:680px){.config .effectRow{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:495px){.config .effectRow{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+:is(#petals,#fxPreview) i.hearts{top:var(--y);width:20px;height:20px;border-radius:0;background:radial-gradient(circle at 30% 28%,white 2%,#ffe5ed 14%,#ff95b9 60%,#e66ca1);clip-path:path('M10 19 C8 17 0 12 0 6 C0 0 7 -1 10 4 C13 -1 20 0 20 6 C20 12 12 17 10 19Z');animation-name:heartFloat}
+:is(#petals,#fxPreview) i.hearts:nth-child(3n){background:linear-gradient(135deg,#fff,#ffdeed 45%,#b697ff)}
+@keyframes heartFloat{
+ 0%,100%{opacity:0;transform:translateY(18vh) rotate(-18deg) scale(.5)}
+ 24%{opacity:.85;transform:translate(22px,3vh) rotate(12deg)}
+ 52%{opacity:.68;transform:translate(var(--drift),-15vh) rotate(-12deg) scale(.85)}
+ 88%{opacity:0;transform:translate(15px,-35vh) rotate(18deg) scale(.45)}}
+body:has(#modal[open]:not(.framing),#veil:not([hidden])) #petals i,
+body.paused :is(#petals,#fxPreview) i{animation-play-state:paused}
+.artEntry{content-visibility:auto;contain-intrinsic-block-size:auto 185px}

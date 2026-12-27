@@ -1,0 +1,198 @@
+/* Local schedule controls */
+#calendar .calInfo{gap:12px;padding-block:5px 10px;flex-wrap:wrap}
+.viewSwitch{display:inline-flex;align-items:center;padding:3px;gap:2px;background:#eef2fa;border-radius:11px}
+.viewSwitch button{font-size:13px;white-space:nowrap;color:#58698a;line-height:1.5;padding:5px 12px;border-radius:8px}
+.viewSwitch button:hover{background:#f8faff}
+.viewSwitch button[aria-pressed=true]{color:#355ad4;background:white;box-shadow:0 1px 5px #1d3c7620;font-weight:600}
+.viewSwitch small{opacity:.73;font-variant-numeric:tabular-nums}
+.findEvent{display:flex;align-items:center;gap:7px;border-radius:10px;background:#f5f7fc;border:1px solid var(--line);padding-inline:10px;color:#6f84a5}
+.findEvent:focus-within{border-color:#7792ef;background:white}
+#calendarSearch{width:140px;padding:5px 0;font-size:13px;background:transparent;border:0;outline:0;box-shadow:none}
+#calendar .ownChip{color:#2046ae;background:#e5edff;font-weight:600}
+.cycleLabel,.repeatPill{display:inline-flex;align-items:center;padding:3px 9px;border-radius:8px;background:#eaf0ff;color:#3658b2;font-size:12px;font-weight:600}
+.repeatPill{margin:4px 0 7px}
+#modal.manageDialog{width:min(94vw,750px)}
+.manageDialog .plannerHead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 21px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.plannerHead #manageSearch{flex:1;min-width:130px;font-size:14px;padding:8px 11px}
+#plans{min-height:min(300px,48vh);max-height:56vh;padding:0 22px;overflow:auto}
+#plans .empty{min-height:min(285px,45vh);display:flex;align-items:center;justify-content:center;flex-direction:column;color:#8290ac}
+.planRow{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:18px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.planRow:last-child{border:0}
+.planRow>button{text-align:left;padding:5px 2px;line-height:1.5}
+.planRow>button:disabled{cursor:default;opacity:1}
+.planRow>button b,.planRow>button span{display:block;white-space:normal;overflow-wrap:anywhere}
+.planRow>button b{font-size:15px}
+.planRow>button span{font-size:13px;margin-top:3px;color:#647492}
+.planRow .planOpen:hover b{color:#345adb}
+.planRow>div{display:flex;gap:4px}
+#modal.seriesScope{width:min(94vw,435px)}
+.scopeOptions h3{font-size:17px;overflow-wrap:anywhere}
+.scopeOptions .scopeOption{display:flex;align-items:center;text-align:left;justify-content:space-between;width:100%;border-radius:13px;border:1px solid #dfe6f3;padding:12px 15px;margin:10px 0}
+.scopeOptions .scopeOption:hover,.scopeOptions .scopeOption:focus-visible{background:#f1f5ff;border-color:#97aff8;color:#345dd7}
+.scopeOptions small{display:block;color:#65728b;font-size:13px;margin-top:3px}
+.scopeOptions [data-dismiss]{display:block;margin:16px auto 0}
+.eventEditor .formGrid{grid-template-rows:repeat(8,auto) minmax(65px,1fr)}
+.eventEditor .actors{grid-row:1/10}
+.eventEditor .repeats{border-radius:13px;background:#f4f7fd;padding:9px 12px;min-width:0}
+.ruleTop,.ends,.eventEditor .gapBox{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.eventEditor .ruleTop>label{margin:0;font-weight:500}
+.eventEditor .ruleTop label:first-child{font-weight:650}
+.eventEditor .gapBox{margin-left:auto;gap:6px;white-space:nowrap}
+.eventEditor .repeats select,.eventEditor .repeats input{font:inherit;text-align:left;padding:5px 8px;min-height:32px;color:#273652;border-radius:8px;border:1px solid #d8e2f1;background:white;min-width:0}
+.eventEditor .repeats select{max-width:100%;cursor:pointer}
+.eventEditor #frequency{max-width:63%}
+.eventEditor #every,.eventEditor #times{width:65px;display:inline-block;margin:0;padding:4px 5px;text-align:center}
+.eventEditor #weekButtons{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:9px}
+.eventEditor #weekButtons button{height:31px;border-radius:8px;border:1px solid #d9e3f3;background:white;color:#435578;padding:0;font-size:13px}
+.eventEditor #weekButtons button:hover{border-color:#7494eb}
+.eventEditor #weekButtons button[aria-pressed=true]{background:#4666d5;color:white;border-color:#4666d5;font-weight:600;box-shadow:0 2px 5px #3c60cd1f}
+.eventEditor .ends{margin-top:9px}
+.eventEditor #preview{font-size:13px;color:#4760a2;line-height:1.5;padding-top:8px;overflow-wrap:anywhere}
+.eventEditor #preview.badRule{color:#be4918}
+.eventEditor #collision{color:#a5530b;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;font-size:13px;min-width:0;max-width:60%}
+.eventEditor footer button{flex-shrink:0}
+.eventEditor .repeats[hidden],.eventEditor .repeats [hidden],.eventEditor #weekButtons[hidden],.eventEditor #times[hidden]{display:none!important}
+@media(max-width:1080px){
+  #calendar .calInfo .help{display:none}
+  #calendar .calInfo{gap:7px}
+  #calendar footer{gap:9px}
+  #calendarProgress{max-width:24vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+}
+@media(max-width:900px){
+  .eventEditor .formGrid{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto;grid-auto-rows:min-content}
+  .eventEditor .actors{grid-column:1/-1;grid-row:auto;margin:0;padding-left:0;border:0}
+  .eventEditor .wide{grid-column:1/-1}
+  .eventEditor .formCast{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #calendar footer{flex-wrap:wrap}
+}
+@media(max-width:700px){
+  #calendar .calInfo,.manageDialog .plannerHead{padding-inline:12px}
+  .viewSwitch{max-width:100%;flex-wrap:wrap}
+  .viewSwitch button{padding:5px 7px;font-size:12px}
+  #filterHint{display:none}
+  #calendarSearch{width:90px}
+  #calendar .calInfo .spacer{display:none}
+  .eventEditor .formGrid{grid-template-columns:repeat(2,minmax(0,1fr));padding-inline:14px}
+  .eventEditor .dateField{grid-column:1/-1}
+  .eventEditor .formCast{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #calendarProgress{display:none}
+  #modal.eventEditor footer{flex-wrap:wrap;padding-inline:14px}
+  #collision:not(:empty){order:2;width:100%;max-width:100%}
+}
+@media(max-width:450px){
+  .eventEditor .formCast{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #modal footer{flex-wrap:wrap}
+}
+
+#modal.eventEditor[open],#modal.eventEditor[open] #entry{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+#modal.eventEditor #entry>.reading{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#modal.eventEditor header,#modal.eventEditor footer{flex-shrink:0}
+.eventEditor .alarmSetting,.eventEditor .alarmSetting span{display:flex;align-items:center;gap:7px}
+.eventEditor .alarmSetting{justify-content:space-between;border-bottom:1px solid var(--line);padding:0 2px 8px}
+.eventEditor .alarmSetting select{border:1px solid #dbe3f2;max-width:52%;min-height:31px;padding:5px 9px;border-radius:8px;color:#344673;background:white;font:inherit}
+#modal .planRow>button:first-child{display:flex;flex-direction:column;align-items:flex-start;min-width:0;justify-content:center;gap:0}
+#modal .scopeOptions p{font-size:14px}
+#modal .scopeOption b{font-size:15px}
+#calendarBell:not([hidden]){position:fixed;left:50%;transform:translateX(-50%);max-width:92vw;width:max-content;top:22px;z-index:60;background:white;color:var(--ink);border-radius:17px;box-shadow:0 6px 32px #0f1b4433;padding:6px 9px}
+#calendarBell strong{display:block;padding:5px 10px 3px;font-size:13px;color:#526687}
+#calendarBell .bellItems{max-height:min(42vh,228px);overflow:auto;overscroll-behavior:contain}
+#calendarBell [data-reminder]{display:flex;align-items:center;gap:6px;padding:3px}
+#calendarBell [data-reminder]+[data-reminder]{border-top:1px solid var(--line)}
+#calendarBell .openReminder{flex:1;min-width:0;padding:6px 8px;display:flex;text-align:left;gap:12px;align-items:center;justify-content:flex-start;max-width:min(92vw - 76px,420px);border-radius:10px}
+#calendarBell .openReminder:hover{background:var(--soft)}
+#calendarBell span{min-width:0}
+#calendarBell small,#calendarBell b{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#calendarBell small,#calendarBell .openReminder svg{color:#365acc}
+#calendarBell .openReminder svg{flex-shrink:0}
+body:has(#veil:not([hidden])) #calendarBell,body:has(#modal[open]) #calendarBell,body.minimal #calendarBell,body.editing #calendarBell{display:none!important}
+
+/* Shared event and recurrence actions */
+#modal.manageDialog{width:min(95vw,820px)}
+#modal.manageDialog .plannerHead .viewSwitch{flex-wrap:wrap;max-width:100%}
+#modal.manageDialog .plannerHead #manageSearch{min-width:160px}
+@media(max-width:535px){
+ #modal .planRow{grid-template-columns:1fr;row-gap:3px}
+ #modal .planRow>div{justify-content:flex-end}
+}
+
+#calendar #dayDetails>.row{gap:8px}
+#calendar #dayDetails>.row h3{margin-right:auto}
+#calendar #dayDetails .dayPlus{width:28px;height:28px;padding:3px}
+#modal.eventEditor .eventFlags{gap:12px;flex-wrap:wrap}
+#modal.eventEditor .eventFlags label{display:inline-flex;gap:5px;align-items:center;margin:0;white-space:nowrap}
+#modal.eventEditor .eventFlags input{margin:0;accent-color:var(--accent)}
+#modal.eventEditor .eventFlags .help{font-size:12px}
+#modal .attendToggle[aria-pressed=true]{color:#137256;background:#e8f8f2}
+#modal .rangePanel{display:grid;gap:15px}
+#modal .rangePanel input{width:100%;min-height:40px}
+#modal .rangePanel #resumeDate{color:#526c98}
+#modal:has(.detail) footer{flex-wrap:wrap;gap:8px}
+@media(max-width:560px){
+ #modal:has(.detail) footer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:10px 14px}
+ #modal:has(.detail) footer .spacer{display:none}
+ #modal:has(.detail) footer [data-cmd=revertOne]{grid-column:1/-1}
+ #modal:has(.detail) footer button{white-space:normal;justify-content:center;min-height:38px;padding-inline:4px}
+}
+/* The month and selected date share the available height in the classic stacked layout. */
+#calendar .monthBox,#calendar .grid{min-height:0}
+@media(max-width:920px){
+  #calendar .calBody{min-height:397px}
+  #calendar{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+  #calendar .calHead,#calendar .selectors,#calendar .calInfo,#calendar footer{flex-shrink:0}
+  #calendar .day{font-size:0;line-height:0;padding:2px 3px}
+  #calendar .day .chip{font-size:0;line-height:0;vertical-align:top;margin:1px 2px;height:7px;width:7px}
+  #calendar .day button.daynum{min-width:21px;height:21px;font-size:13px;line-height:21px}
+  #calendar .day small{line-height:1.4;font-size:11px;right:1px;margin:3px 1px}
+  #calendar .festival{position:absolute;top:5px;left:28px;line-height:1.2}
+  #calendar .calBody #dayDetails{height:clamp(145px,27vh,195px)}
+  #calendar .calBody .items{flex:1;min-height:0}
+}
+@media(max-width:660px){
+  #calendar .calBody{min-height:402px}
+  #calendar .calHead{justify-content:space-between}
+  #calendar .calHead .monthbar{margin:0}
+  #calendar .calInfo{padding-block:5px 8px;justify-content:space-between}
+  #calendar .calInfo .viewSwitch{flex:1 0 100%;gap:0}
+  #calendar .calInfo .viewSwitch button{flex:1 0 auto;padding-inline:4px}
+  #calendar .findEvent{flex:1}
+  #calendarSearch{flex:1;min-width:60px}
+  #calendar footer{justify-content:flex-end;gap:5px 12px}
+  #calendar footer .spacer{display:none}
+  #calendar .day small{top:2px}
+}
+@media(max-width:470px){
+  #calendar .day small{display:none}
+  #calendar .day{text-align:center}
+  #calendar .day button.daynum{margin:0 auto}
+  #calendar .selectors{gap:9px}
+  #calendar .calHead .monthbar{gap:0}
+  #calendar footer button{font-size:13px}
+}
+
+/* Use the same planner dialog, footer and controls for backup comparison. */
+#modal.manageDialog footer{flex-wrap:wrap;row-gap:4px}
+#modal.manageDialog footer .text small{font-size:12px;color:#57709e}
+#modal.importDialog[open]{display:flex;flex-direction:column}
+.importDialog .plannerHead{font-size:14px}
+.importDialog .plannerHead>div{display:flex;gap:16px;flex-wrap:wrap}
+#compareRows{min-height:0;overflow:auto;padding-block:0}
+.compareRow{padding:15px 0;border-bottom:1px solid var(--line)}
+.compareRow:last-child{border:0}
+.comparePair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+.comparePair small{color:#4566c9;font-weight:600}
+.comparePair b,.comparePair span{display:block}
+.comparePair span,.comparePair details{font-size:13px;color:#647492}
+.comparePair summary{cursor:pointer;color:#4566c9}
+.comparePair>div>div{margin:5px 0}
+.compareRow select{font:inherit;font-size:13px;color:#273652;max-width:100%;min-height:34px;padding:5px 10px;margin-top:6px;border:1px solid #d8e2f1;background:#fff;border-radius:8px;cursor:pointer}
+@media(max-width:560px){
+  .comparePair{grid-template-columns:minmax(0,1fr);gap:6px}
+  #modal.manageDialog footer{padding-inline:12px;column-gap:8px}
+  #modal.manageDialog footer .text{font-size:13px;padding-inline:3px}
+}
+
+#modal.eventEditor footer #collision{padding:4px 0;background:transparent;text-align:left;flex-shrink:1;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+#overlapList{flex:none;max-height:min(26vh,218px);padding:10px 22px;overflow:auto;border-top:1px solid var(--line);color:#384d77;font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+#overlapList>div{display:flex;justify-content:space-between;gap:2px 12px;flex-wrap:wrap;padding:4px 0}
+#overlapList small{color:#65728b;font-size:13px}
+.scopeOptions .renewWarning{color:#a5530b;overflow-wrap:anywhere}
