@@ -13,6 +13,8 @@ An unofficial new tab for THE IDOLM@STER SHINY COLORS. Choose a wallpaper, read 
 
 New in v2.8.3 · Firefox support, recurring events, undo and redo, unread filters, and cross-browser backups. Calendars are now stored locally. Remote subscriptions have been removed.
 
+License · SC283’s original code is available under the MIT License for use, modification and redistribution, including commercial use. Keep the copyright and license notices. Game artwork, logos and other third-party assets are excluded. Third-party libraries retain their own licenses.
+
 简体中文
 
 《偶像大师 闪耀色彩》非官方新标签页扩展。可以换壁纸、看声优动态、查生日和演出日程。
@@ -23,6 +25,8 @@ New in v2.8.3 · Firefox support, recurring events, undo and redo, unread filter
 - 升级前 · 在「同步与数据」中点击「导出备份」。Chrome / Edge 用户将新版文件覆盖到原来的 SC283 文件夹，再重新加载扩展。
 
 v2.8.3 更新 · 新增 Firefox 支持、重复日程、撤销与重做、未读筛选和跨浏览器备份。日历改为本地保存，移除远程订阅。
+
+授权 · SC283 原创代码采用 MIT 许可证，可自由使用、修改、再发布和商用。分发时请保留版权声明和许可文本。游戏卡面、角色、标志等第三方素材不在授权范围内。第三方库遵循各自的许可证。
 
 日本語
 
@@ -35,5 +39,10 @@ v2.8.3 更新 · 新增 Firefox 支持、重复日程、撤销与重做、未读
 
 v2.8.3 の変更点 · Firefox に対応。予定の繰り返し設定、編集の取り消しとやり直し、未読の絞り込み、ブラウザー間のデータ移行ができます。カレンダーは端末内に保存し、外部購読は終了しました。
 
+ライセンス · SC283 の独自コードは MIT ライセンス のもとで改変・再配布・商用利用できます。配布時は著作権表示とライセンス全文を残してください。ゲームのイラストやロゴなどの第三者素材は対象外です。外部ライブラリにはそれぞれのライセンスが適用されます。
+
 Privacy · 隐私说明 · プライバシー
 https://github.com/cutc77803/SC283/blob/main/PRIVACY.md
+
+License · 许可证 · ライセンス
+https://github.com/cutc77803/SC283/blob/main/LICENSE
